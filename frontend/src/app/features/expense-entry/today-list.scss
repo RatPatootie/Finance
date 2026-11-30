@@ -23,9 +23,35 @@ h2 {
   padding: 0;
 }
 .row {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+.swipe-bg {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
-  border-top: 1px solid var(--mat-sys-outline-variant);
+  justify-content: flex-end;
+  padding-right: 20px;
+  background: var(--mat-sys-error);
+  color: var(--mat-sys-on-error);
+}
+.slide {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--mat-sys-surface);
+  transition: transform 200ms cubic-bezier(0.25, 1, 0.5, 1);
+
+  &.dragging {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide {
+    transition: none;
+  }
 }
 .main {
   flex: 1;
@@ -101,4 +127,16 @@ h2 {
 
 .aside .amt {
   color: var(--mat-sys-on-surface-variant);
+}
+
+.day-left {
+  margin: -4px 4px 8px;
+  text-align: right;
+  font: var(--mat-sys-body-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--app-status-green);
+
+  &.over {
+    color: var(--app-status-red);
+  }
 }

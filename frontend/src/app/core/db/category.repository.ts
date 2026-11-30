@@ -71,10 +71,25 @@ export class CategoryRepository {
     });
   }
 
-  async add(name: string, type: CategoryType): Promise<Category> {
+  async add(name: string, type: CategoryType, inDailyBudget = true): Promise<Category> {
     return this.db.transaction('rw', this.db.categories, async () => {
       const clean = await this.validName(name);
-      return this.insert(clean, type);
+      const category = await this.insert(clean, type);
+      if (!inDailyBudget && type === 'normal') {
+        const updated = { ...category, inDailyBudget: false };
+        await this.db.categories.put(updated);
+        return updated;
+      }
+      return category;
+    });
+  }
+
+  async setInDailyBudget(id: string, on: boolean): Promise<void> {
+    await this.db.transaction('rw', this.db.categories, async () => {
+      const current = await this.db.categories.get(id);
+      if (!current || current.isDeleted) throw new Error(`Category ${id} not found`);
+      if (current.inDailyBudget === on || (on && current.inDailyBudget === undefined)) return;
+      await this.db.categories.put({ ...current, inDailyBudget: on, updatedAt: nextTimestamp(this.clock(), current.updatedAt) });
     });
   }
 

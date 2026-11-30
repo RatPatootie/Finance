@@ -13,7 +13,7 @@ import { Toast } from '../../core/ui/toast';
 import { AmountSheet, AmountSheetData } from './amount.sheet';
 import { CategorySheet, CategorySheetData, CategorySheetResult } from './categories/category.sheet';
 import { RemoveCategoryData, RemoveCategoryResult, RemoveCategorySheet } from './categories/remove-category.sheet';
-import { PaydaySheet } from './payday.sheet';
+import { DaySheetData, PaydaySheet } from './payday.sheet';
 import { PercentSheet, PercentSheetData } from './percent.sheet';
 
 @Component({
@@ -68,12 +68,26 @@ export class SettingsPage {
   }
 
   protected async editPayday(): Promise<void> {
-    const ref = this.sheet.open<PaydaySheet, number, number>(PaydaySheet, {
-      data: this.settings()?.payday ?? 1,
-      ariaLabel: 'Choose payday',
+    const day = await this.pickDay({
+      day: this.settings()?.payday ?? 1,
+      title: 'Payday',
+      hint: 'Day of the month your income arrives. In shorter months it moves to the last day.',
     });
-    const day = await firstValueFrom(ref.afterDismissed());
     if (day !== undefined) await this.save(() => this.repo.setPayday(day), `Payday: day ${day}`);
+  }
+
+  protected async editResetDay(): Promise<void> {
+    const day = await this.pickDay({
+      day: this.settings()?.budgetResetDay ?? 1,
+      title: 'Budget reset day',
+      hint: 'Day the carry-over starts again from zero. In shorter months it moves to the last day.',
+    });
+    if (day !== undefined) await this.save(() => this.repo.setBudgetResetDay(day), `Budget resets on day ${day}`);
+  }
+
+  private pickDay(data: DaySheetData): Promise<number | undefined> {
+    const ref = this.sheet.open<PaydaySheet, DaySheetData, number>(PaydaySheet, { data, ariaLabel: data.title });
+    return firstValueFrom(ref.afterDismissed());
   }
 
   protected async editShare(): Promise<void> {

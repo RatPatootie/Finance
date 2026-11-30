@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { CategoryNameError, CategoryNameProblem, CategoryRepository } from '../../../core/db/category.repository';
-import { Category, CATEGORY_NAME_MAX, CategoryType, categoryType } from '../../../core/db/models';
+import { Category, CATEGORY_NAME_MAX, CategoryType, categoryType, countsInBudget } from '../../../core/db/models';
 
 export interface CategorySheetData {
   category?: Category;
@@ -29,6 +29,7 @@ export class CategorySheet {
   protected readonly maxLength = CATEGORY_NAME_MAX;
   protected readonly name = signal(this.category?.name ?? '');
   protected readonly type = signal<CategoryType>(this.category ? categoryType(this.category) : 'normal');
+  protected readonly inBudget = signal(this.category ? countsInBudget(this.category) : true);
   protected readonly error = signal('');
   protected readonly saving = signal(false);
 
@@ -43,9 +44,10 @@ export class CategorySheet {
     try {
       if (this.category) {
         await this.repo.rename(this.category.id, this.name());
+        if (this.type() === 'normal') await this.repo.setInDailyBudget(this.category.id, this.inBudget());
         this.ref.dismiss('renamed');
       } else {
-        await this.repo.add(this.name(), this.type());
+        await this.repo.add(this.name(), this.type(), this.inBudget());
         this.ref.dismiss('added');
       }
     } catch (err) {

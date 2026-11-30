@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { Router } from '@angular/router';
-import { catchError, concatMap, EMPTY, firstValueFrom, switchMap } from 'rxjs';
+import { catchError, concatMap, EMPTY, firstValueFrom, of, switchMap } from 'rxjs';
 import { BudgetService } from '../../core/budget/budget.service';
 import { ExpenseRepository, sumKopecks } from '../../core/db/expense.repository';
 import { Expense } from '../../core/db/models';
@@ -14,6 +14,7 @@ import { Toast } from '../../core/ui/toast';
 import type { EditExpenseSheet, EditResult } from '../expense-entry/edit-expense.sheet';
 import { TodayList } from '../expense-entry/today-list';
 import { ChosenDay } from './chosen-day';
+import { BudgetCard } from './budget-card/budget-card';
 import { WeekStrip } from './week-strip/week-strip';
 
 export const UNDO_DURATION_MS = 6000;
@@ -21,7 +22,7 @@ export const UNDO_DURATION_MS = 6000;
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TodayList, WeekStrip],
+  imports: [BudgetCard, TodayList, WeekStrip],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
 })
@@ -48,17 +49,21 @@ export class HomePage {
   protected readonly dayTotal = computed(() =>
     sumKopecks(this.dayExpenses().filter((e) => !this.frozenIds().has(e.categoryId))),
   );
-  protected readonly money = formatUah;
-  protected readonly budget = this.budgetService.budget;
-  protected readonly shownBalance = computed(() => {
-    const b = this.budget();
-    return b ? b.balance - b.frozen : 0;
-  });
-  protected readonly usedPercent = computed(() => {
-    const b = this.budget();
-    if (!b || b.limit === null) return 0;
-    if (b.limit <= 0) return 100;
-    return Math.min(100, Math.round((b.spentToday / b.limit) * 1000) / 10);
+
+  private readonly pastDayRange = computed(() => (this.isToday() ? null : `${this.budgetService.periodStartOf(this.day())}|${this.day()}`));
+  private readonly pastDayRecords = toSignal(
+    toObservable(this.pastDayRange).pipe(
+      switchMap((range) => {
+        if (!range) return of([] as Expense[]);
+        const [from, to] = range.split('|');
+        return this.expenses.between$(from, to);
+      }),
+    ),
+    { initialValue: [] as Expense[] },
+  );
+  protected readonly pastDayLeft = computed(() => {
+    if (this.isToday()) return null;
+    return this.budgetService.figures(this.pastDayRecords(), this.day(), this.day())?.get(this.day())?.endLeft ?? null;
   });
 
   protected pickDay(day: DateKey): void {

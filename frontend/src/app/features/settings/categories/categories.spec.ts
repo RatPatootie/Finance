@@ -111,6 +111,41 @@ describe('category sheets', () => {
     });
   });
 
+  describe('Counts in daily budget switch', () => {
+    it('is on for a normal category; turning it off saves on Save', async () => {
+      await setup();
+      const fun = await byName('Fun');
+      const { q, fixture } = create(CategorySheet, { category: fun });
+      expect(q('in-budget')!.getAttribute('aria-checked')).toBe('true');
+      q<HTMLButtonElement>('in-budget')!.click();
+      fixture.detectChanges();
+      expect(q('in-budget')!.getAttribute('aria-checked')).toBe('false');
+      q<HTMLButtonElement>('save-category')!.click();
+      await until(() => dismiss.mock.calls.length, (n) => n > 0);
+      expect((await db.categories.get(fun.id))!.inDailyBudget).toBe(false);
+    });
+
+    it('can be turned off when adding', async () => {
+      await setup();
+      const { q, fixture } = create(CategorySheet, {});
+      q<HTMLButtonElement>('in-budget')!.click();
+      fixture.detectChanges();
+      const input = q<HTMLInputElement>('category-name')!;
+      input.value = 'Rent';
+      input.dispatchEvent(new Event('input'));
+      q<HTMLButtonElement>('save-category')!.click();
+      await until(() => dismiss.mock.calls.length, (n) => n > 0);
+      expect((await byName('Rent')).inDailyBudget).toBe(false);
+    });
+
+    it('is not shown for frozen categories', async () => {
+      await setup();
+      const vacation = await repo.add('Vacation', 'frozen');
+      const { q } = create(CategorySheet, { category: vacation });
+      expect(q('in-budget')).toBeNull();
+    });
+  });
+
   describe('RemoveCategorySheet', () => {
     const targets = (el: HTMLElement) =>
       [...el.querySelectorAll('[role="radio"]')].map((b) => `${b.getAttribute('data-target')}${b.getAttribute('aria-checked') === 'true' ? '*' : ''}`);

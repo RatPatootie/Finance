@@ -147,7 +147,7 @@ describe('PercentSheet', () => {
 
 describe('PaydaySheet', () => {
   it('shows days 1-31 with the current one marked; a tap returns the day', () => {
-    const { el, dismiss } = create(PaydaySheet, 1);
+    const { el, dismiss } = create(PaydaySheet, { day: 1, title: 'Payday', hint: '' });
     expect(el.querySelectorAll('[data-day]')).toHaveLength(31);
     expect(el.querySelector('[data-day="1"]')!.getAttribute('aria-pressed')).toBe('true');
     expect(el.querySelector('[data-day="25"]')!.getAttribute('aria-pressed')).toBe('false');

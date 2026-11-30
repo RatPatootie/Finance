@@ -6,6 +6,7 @@ import { ExpenseRepository } from '../../../core/db/expense.repository';
 import { Expense } from '../../../core/db/models';
 import { SettingsRepository } from '../../../core/db/settings.repository';
 import { provideTestDb, until } from '../../../core/db/testing';
+import { drag } from '../../../core/ui/gestures.testing';
 import { WeekStrip } from './week-strip';
 
 describe('WeekStrip', () => {
@@ -62,15 +63,29 @@ describe('WeekStrip', () => {
     await settle(() => label() === '26 Oct – 1 Nov');
   });
 
+  it('swipes right for the previous week and left for the next, never past the current week', async () => {
+    const { el, settle, label } = await setup();
+    const strip = el.querySelector('[data-testid="week-swipe"]')!;
+    await settle(() => label() === '23–29 Nov');
+    drag(strip, -80);
+    await settle(() => true);
+    expect(label()).toBe('23–29 Nov');
+    drag(strip, 80);
+    await settle(() => label() === '16–22 Nov');
+    drag(strip, -80);
+    await settle(() => label() === '23–29 Nov');
+  });
+
   it('colours days within and over the income-based limit, plain without records', async () => {
     const { settle, state, add, settings } = await setup();
     await settings.setMonthlyIncome(3_000_000);
     await settings.setDailyShare(40);
+    await settings.setBudgetResetDay(23);
     now = new Date('2026-11-23T08:00:00Z');
     await add(20_000, '2026-11-23');
     now = new Date('2026-11-24T08:00:00Z');
     TestBed.inject(TodayService).refresh();
-    await add(42_000, '2026-11-24');
+    await add(70_000, '2026-11-24');
     await settle(() => state('2026-11-23') === 'ok' && state('2026-11-24') === 'over');
     expect(state('2026-11-25')).toBe('none');
   });

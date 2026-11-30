@@ -5,16 +5,38 @@
       <span class="total" data-testid="today-total">{{ money(total()) }}</span>
     }
   </header>
+  @let left = dayLeft();
+  @if (left !== null) {
+    <p class="day-left" data-testid="day-left" [class.over]="left < 0">
+      {{ left < 0 ? money(-left) + ' over' : money(left) + ' left' }}
+    </p>
+  }
 
   @if (expenses().length === 0) {
     <p class="empty" data-testid="today-empty">{{ emptyText() }}</p>
   } @else {
     <ul class="list">
       @for (e of visible(); track e.id) {
-        <li class="row" data-testid="expense-row" [attr.data-kind]="kind(e)" [class.aside]="kind(e) !== 'spend'">
+        <li
+          class="row"
+          data-testid="expense-row"
+          [attr.data-kind]="kind(e)"
+          [class.aside]="kind(e) !== 'spend'"
+          appSwipe
+          [swipeThresholdRatio]="1 / 3"
+          (swipeMove)="drag(e.id, $event)"
+          (swipe)="swiped(e, $event)"
+          (swipeCancel)="release()"
+        >
+          <div class="swipe-bg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22">
+              <path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM8 9h8v10H8V9zm7.5-5-1-1h-5l-1 1H5v2h14V4h-3.5z" />
+            </svg>
+          </div>
+          <div class="slide" [class.dragging]="draggingId() === e.id" [style.transform]="offset(e.id)">
           <button type="button" class="main" (click)="edit.emit(e)" [attr.aria-label]="'Edit ' + categoryName(e) + ' ' + money(e.amountKopecks)">
             <span class="cat">
-              @if (kind(e) !== 'spend') {
+              @if (kind(e) === 'freeze' || kind(e) === 'return') {
                 <svg class="snow" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
                   <path
                     fill="none"
@@ -30,6 +52,8 @@
                 <span class="mark">· Frozen</span>
               } @else if (kind(e) === 'return') {
                 <span class="mark">· Returned</span>
+              } @else if (kind(e) === 'outside') {
+                <span class="mark">· not in budget</span>
               }
             </span>
             <span class="time">{{ time(e.createdAt) }}</span>
@@ -40,6 +64,7 @@
               <path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM8 9h8v10H8V9zm7.5-5-1-1h-5l-1 1H5v2h14V4h-3.5z" />
             </svg>
           </button>
+          </div>
         </li>
       }
     </ul>

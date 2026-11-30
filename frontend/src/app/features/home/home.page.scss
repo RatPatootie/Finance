@@ -36,89 +36,15 @@
     outline: 2px solid var(--mat-sys-primary);
   }
 }
-
-.summary {
-  min-height: 132px;
-  padding: 40px 0 36px;
-  text-align: center;
-}
-
-.left {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 6px;
-  margin: 12px 0 0;
-  font: var(--mat-sys-body-large);
-  font-variant-numeric: tabular-nums;
-  color: var(--status-color);
-
-  strong {
-    font-weight: 500;
-  }
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--status-color);
-}
-
-.status-green {
-  --status-color: var(--app-status-green);
-}
-.status-yellow {
-  --status-color: var(--app-status-yellow);
-}
-.status-red {
-  --status-color: var(--app-status-red);
-}
-
-.setup {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  padding: 20px 16px;
-  border: 0;
-  border-radius: 20px;
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 120ms cubic-bezier(0.25, 1, 0.5, 1);
-
-  &:active {
-    transform: scale(0.98);
-  }
-}
-
-.setup-title {
-  font: var(--mat-sys-title-large);
-}
-
-.setup-text {
-  font: var(--mat-sys-body-medium);
-}
-
-.label {
-  margin: 0 0 6px;
-  font: var(--mat-sys-body-large);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.figure {
-  margin: 0;
-  font-size: 44px;
-  line-height: 1.1;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--mat-sys-on-surface);
-}
+
+
+
+
+
+
+
+
+
 
 .add-row {
   display: flex;
@@ -158,34 +84,7 @@
   display: block;
   margin-top: 24px;
 }
-
-.usage {
-  width: min(240px, 100%);
-  margin: 10px auto 0;
-}
-
-.track {
-  height: 6px;
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--mat-sys-surface-container-highest);
-}
-
-.fill {
-  height: 100%;
-  border-radius: 3px;
-  background: var(--status-color);
-  transition: width 240ms cubic-bezier(0.25, 1, 0.5, 1);
-}
-
-.share-prompt {
-  margin: 12px auto 0;
-  padding: 6px 14px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
-  font: var(--mat-sys-label-large);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
+
+
+
+

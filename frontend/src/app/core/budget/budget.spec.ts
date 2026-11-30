@@ -1,5 +1,18 @@
 import { BudgetSettings, DEFAULT_SETTINGS, Expense } from '../db/models';
-import { computeBudget, dailyLimit, daysLeftInMonth, dayState, frozenTotals, isCounted, paydaysBetween, spentOn } from './budget';
+import {
+  budgetWalk,
+  computeBudget,
+  dailyLimit,
+  daysLeftInMonth,
+  dayState,
+  frozenTotals,
+  isCounted,
+  paydaysBetween,
+  paySummary,
+  periodEnd,
+  periodStart,
+  spentOn,
+} from './budget';
 
 const settings = (s: Partial<BudgetSettings> = {}): BudgetSettings => ({
   ...DEFAULT_SETTINGS,
@@ -73,7 +86,8 @@ describe('isCounted', () => {
 });
 
 
-const share = (s: Partial<BudgetSettings> = {}) => settings({ monthlyIncomeKopecks: 3_000_000, dailySharePercent: 40, ...s });
+const share = (s: Partial<BudgetSettings> = {}) =>
+  settings({ monthlyIncomeKopecks: 3_000_000, dailySharePercent: 40, budgetResetDay: 24, ...s });
 
 describe('dailyLimit', () => {
   it.each([
@@ -107,6 +121,7 @@ describe('computeBudget', () => {
       balance: 1_200_000,
       frozen: 0,
       limit: null,
+      available: null,
       spentToday: 0,
       left: null,
       status: null,
@@ -198,21 +213,136 @@ describe('frozen money', () => {
   });
 });
 
+describe('budget period', () => {
+  it.each([
+    ['2026-11-24', 1, '2026-11-01', '2026-11-30'],
+    ['2026-12-03', 25, '2026-11-25', '2026-12-24'],
+    ['2026-11-25', 25, '2026-11-25', '2026-12-24'],
+    ['2027-01-10', 25, '2026-12-25', '2027-01-24'],
+    ['2027-02-28', 31, '2027-02-28', '2027-03-30'],
+    ['2027-02-27', 31, '2027-01-31', '2027-02-27'],
+    ['2028-02-29', 30, '2028-02-29', '2028-03-29'],
+    ['2028-03-01', 29, '2028-02-29', '2028-03-28'],
+  ])('%s with reset day %i -> %s .. %s', (day, reset, start, end) => {
+    expect(periodStart(day, reset)).toBe(start);
+    expect(periodEnd(day, reset)).toBe(end);
+  });
+});
+
+describe('carry-over', () => {
+  const none = new Set<string>();
+  const at = (date: string, amount: number, categoryId = 'c') => ({ ...exp(amount, date, `${date}T08:00:00.000Z`), categoryId });
+  const s = share({ budgetResetDay: 23 });
+
+  it('savings carry forward: 400 + 400 - 100 = 700 today', () => {
+    const b = computeBudget(s, [], '2026-11-24', undefined, [at('2026-11-23', 10_000)])!;
+    expect(b).toMatchObject({ limit: 40_000, available: 70_000, spentToday: 0, left: 70_000 });
+  });
+
+  it('a big expense makes today -600 and tomorrow -200', () => {
+    const records = [at('2026-11-23', 100_000)];
+    expect(computeBudget(s, [], '2026-11-23', undefined, records)!).toMatchObject({ left: -60_000, status: 'red' });
+    const tomorrow = computeBudget(s, [], '2026-11-24', undefined, records)!;
+    expect(tomorrow).toMatchObject({ available: -20_000, left: -20_000, status: 'red' });
+  });
+
+  it('a new period starts clean', () => {
+    const records = [at('2026-11-30', 70_000)];
+    const dec1 = computeBudget(share({ budgetResetDay: 1 }), [], '2026-12-01', undefined, records)!;
+    expect(dec1).toMatchObject({ available: 38_709, left: 38_709 });
+  });
+
+  it('left at the end of a past day: Mon 300, Tue 600 -> Tue ends at -100', () => {
+    const walk = budgetWalk(s, [at('2026-11-23', 30_000), at('2026-11-24', 60_000)], '2026-11-23', '2026-11-24', none)!;
+    expect(walk.get('2026-11-23')!.endLeft).toBe(10_000);
+    expect(walk.get('2026-11-24')).toMatchObject({ available: 50_000, spent: 60_000, endLeft: -10_000 });
+  });
+
+  it('a range starting mid-period still counts spending from the period start', () => {
+    const walk = budgetWalk(s, [at('2026-11-23', 30_000), at('2026-11-24', 10_000)], '2026-11-25', '2026-11-25', none)!;
+    expect([...walk.keys()]).toEqual(['2026-11-25']);
+    expect(walk.get('2026-11-25')).toMatchObject({ available: 80_000, endLeft: 80_000 });
+  });
+
+  it('a walk across a reset day restarts the carry', () => {
+    const r = share({ budgetResetDay: 25 });
+    const walk = budgetWalk(r, [at('2026-11-24', 2_000_000)], '2026-11-24', '2026-11-25', none)!;
+    expect(walk.get('2026-11-24')!.endLeft).toBeLessThan(0);
+    expect(walk.get('2026-11-25')!.available).toBe(40_000);
+  });
+
+  it('categories left out of the budget lower the balance but not left today', () => {
+    const rent = at('2026-11-24', 800_000, 'rent');
+    const b = computeBudget(share(), [rent], '2026-11-24', undefined, [rent], new Set(['rent']))!;
+    expect(b).toMatchObject({ balance: 400_000, spentToday: 0, left: 40_000 });
+  });
+
+  it('status is measured against the available amount', () => {
+    const records = [at('2026-11-23', 0 + 1), at('2026-11-24', 64_000)];
+    const b = computeBudget(s, [], '2026-11-24', undefined, records)!;
+    expect(b.available).toBe(79_999);
+    expect(b.status).toBe('yellow');
+  });
+
+  it('is null without a daily share', () => {
+    expect(budgetWalk(settings(), [], '2026-11-24', '2026-11-24', none)).toBeNull();
+  });
+});
+
 describe('dayState', () => {
   const none = new Set<string>();
   const at = (date: string, amount: number) => exp(amount, date, `${date}T08:00:00.000Z`);
+  const fig = (endLeft: number) => ({ day: '2026-11-20', limit: 40_000, spent: 0, available: 0, endLeft });
 
-  it('within, equal and over the limit; no spending; no share', () => {
-    expect(dayState([at('2026-11-20', 40_000)], 40_000, none)).toBe('ok');
-    expect(dayState([at('2026-11-20', 30_000), at('2026-11-20', 10_001)], 40_000, none)).toBe('over');
-    expect(dayState([], 40_000, none)).toBe('none');
+  it('ok when the day ended at zero or above, over below zero; none without spending; unknown without figures', () => {
+    expect(dayState([at('2026-11-20', 40_000)], fig(0), none)).toBe('ok');
+    expect(dayState([at('2026-11-20', 40_001)], fig(-1), none)).toBe('over');
+    expect(dayState([], fig(-500), none)).toBe('none');
     expect(dayState([at('2026-11-20', 100)], null, none)).toBe('unknown');
   });
 
-  it('a day with only frozen or deleted records counts as none', () => {
+  it('a day with only ignored or deleted records counts as none', () => {
     const ids = new Set(['vac']);
     const freeze = { ...at('2026-11-29', 10_000), categoryId: 'vac' };
     const deleted = { ...at('2026-11-29', 10_000), isDeleted: 1 as const };
-    expect(dayState([freeze, deleted], 40_000, ids)).toBe('none');
+    expect(dayState([freeze, deleted], fig(0), ids)).toBe('none');
+  });
+});
+
+describe('paySummary', () => {
+  const none = new Set<string>();
+  const at = (date: string, amount: number, categoryId = 'food') => ({ ...exp(amount, date, `${date}T08:00:00.000Z`), categoryId });
+
+  it('payday 25 on 4 Dec: 21 days to payday, 10 of 30 days passed, budget and pace', () => {
+    const s = share({ payday: 25 });
+    const p = paySummary(s, [at('2026-11-26', 200_000), at('2026-11-20', 999_999)], '2026-12-04', none);
+    expect(p).toMatchObject({ daysTotal: 30, daysPassed: 10, daysToPayday: 21, spent: 200_000, budget: 1_169_016 });
+    expect(p.budgetSoFar).toBe(6 * 40_000 + 4 * 38_709);
+    expect(p.pace).toBe(6 * 40_000 + 4 * 38_709 - 200_000);
+  });
+
+  it('on payday a new pay period starts: 30 days to payday', () => {
+    expect(paySummary(share({ payday: 25 }), [], '2026-11-25', none)).toMatchObject({ daysPassed: 1, daysToPayday: 30 });
+  });
+
+  it('top three categories by budget spending, largest first, ignored ones left out', () => {
+    const records = [
+      at('2026-11-02', 120_000, 'food'),
+      at('2026-11-03', 50_000, 'transport'),
+      at('2026-11-04', 30_000, 'fun'),
+      at('2026-11-05', 10_000, 'health'),
+      at('2026-11-06', 900_000, 'vac'),
+    ];
+    const p = paySummary(share({ payday: 1 }), records, '2026-11-24', new Set(['vac']));
+    expect(p.top).toEqual([
+      { categoryId: 'food', amount: 120_000 },
+      { categoryId: 'transport', amount: 50_000 },
+      { categoryId: 'fun', amount: 30_000 },
+    ]);
+  });
+
+  it('without a daily share there is no budget or pace, but days and categories remain', () => {
+    const p = paySummary(settings({ payday: 1 }), [at('2026-11-02', 100)], '2026-11-24', none);
+    expect(p).toMatchObject({ budget: null, pace: null, daysToPayday: 7, spent: 100 });
   });
 });

@@ -109,7 +109,7 @@ describe('SettingsPage', () => {
     const { text, settle, tap, waitStored } = await setup();
     sheetResult = 25;
     tap('row-payday');
-    expect(open).toHaveBeenCalledWith(PaydaySheet, expect.objectContaining({ data: 1 }));
+    expect(open).toHaveBeenCalledWith(PaydaySheet, expect.objectContaining({ data: expect.objectContaining({ day: 1, title: 'Payday' }) }));
     await waitStored((s) => s.payday === 25);
     await settle(() => text('row-payday') === 'Day 25');
   });
@@ -184,6 +184,21 @@ describe('SettingsPage', () => {
     it('has no Show frozen switch any more', async () => {
       const { el } = await setup();
       expect(el.querySelector('[data-testid="toggle-show-frozen"]')).toBeNull();
+    });
+  });
+
+  describe('budget reset day', () => {
+    it('reads "Day 1" until set, then saves 25 from the day grid', async () => {
+      const { text, settle, tap, waitStored } = await setup();
+      await settle(() => text('row-reset-day') === 'Day 1');
+      sheetResult = 25;
+      tap('row-reset-day');
+      expect(open).toHaveBeenCalledWith(
+        PaydaySheet,
+        expect.objectContaining({ data: expect.objectContaining({ day: 1, title: 'Budget reset day' }) }),
+      );
+      await waitStored((s) => s.budgetResetDay === 25);
+      await settle(() => text('row-reset-day') === 'Day 25');
     });
   });
 

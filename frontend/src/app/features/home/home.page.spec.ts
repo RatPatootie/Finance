@@ -10,6 +10,7 @@ import { TodayService } from '../../core/date/today.service';
 import { SettingsRepository } from '../../core/db/settings.repository';
 import { Toast } from '../../core/ui/toast';
 import { ChosenDay } from './chosen-day';
+import { drag } from '../../core/ui/gestures.testing';
 import { HomePage } from './home.page';
 
 describe('HomePage', () => {
@@ -163,6 +164,24 @@ describe('HomePage', () => {
     expect(['15,00 ₴', '40,00 ₴']).toContain(hero());
   });
 
+  it('swiping a row left past a third deletes it with Undo; a short or rightward swipe does not', async () => {
+    const { el, add, rows, settle } = await setup();
+    await add(4000, 'Transport');
+    await settle(() => rows().length === 1);
+    const row = () => el.querySelector<HTMLElement>('[data-testid="expense-row"]')!;
+    Object.defineProperty(row(), 'offsetWidth', { value: 300 });
+    drag(row(), -60);
+    drag(row(), 150);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(rows()).toHaveLength(1);
+    expect(toast.show).not.toHaveBeenCalled();
+    drag(row(), -120);
+    await settle(() => rows().length === 0);
+    expect(toast.show).toHaveBeenLastCalledWith(expect.stringContaining('Deleted'), 'Undo', 6000);
+    toast.action.next();
+    await settle(() => rows().length === 1);
+  });
+
   it('delete without undo keeps the record marked deleted', async () => {
     const { el, add, rows, settle } = await setup();
     await add(4000, 'Transport');
@@ -200,6 +219,7 @@ describe('HomePage', () => {
       const settings = TestBed.inject(SettingsRepository);
       await settings.setMonthlyIncome(3_000_000);
       await settings.setDailyShare(40);
+      await settings.setBudgetResetDay(24);
       return settings;
     };
 
@@ -321,6 +341,52 @@ describe('HomePage', () => {
       await TestBed.inject(SettingsRepository).setBalance(1_200_000);
       await settle(() => !!el.querySelector('[data-testid="setup-share"]'));
       expect(el.querySelector('[data-testid="usage"]')).toBeNull();
+    });
+
+    it('a chosen past day shows what was left, or how much it was over', async () => {
+      const { el, add, settle } = await setup();
+      const settings = await withShare();
+      await settings.setBudgetResetDay(22);
+      await add(15_000, 'Food', '2026-11-22');
+      const dayLeft = () => norm(el.querySelector('app-today-list.today [data-testid="day-left"]')?.textContent);
+      expect(el.querySelector('[data-testid="day-left"]')).toBeNull();
+      el.querySelector<HTMLButtonElement>('app-week-strip [data-testid="prev-week"]')!.click();
+      await settle(() => !!el.querySelector('app-week-strip [data-day="2026-11-22"]'));
+      el.querySelector<HTMLButtonElement>('app-week-strip [data-day="2026-11-22"]')!.click();
+      await settle(() => dayLeft() === '250,00 ₴ left');
+      await add(37_000, 'Food', '2026-11-22');
+      await settle(() => dayLeft() === '120,00 ₴ over');
+      expect(el.querySelector('[data-testid="day-left"]')!.classList.contains('over')).toBe(true);
+    });
+
+    it('carried-over money widens the bar: 400 limit + 200 carried, 300 spent -> 50 %', async () => {
+      const { el, add, settle } = await setup();
+      now = new Date('2026-11-24T07:00:00Z');
+      TestBed.inject(TodayService).refresh();
+      const settings = await withShare();
+      await settings.setBudgetResetDay(23);
+      await settings.setBalance(1_200_000);
+      await add(20_000, 'Food', '2026-11-23');
+      now = new Date('2026-11-24T08:00:00Z');
+      await add(30_000, 'Food', '2026-11-24');
+      await settle(() => el.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow') === '50');
+      expect(norm(el.querySelector('[data-testid="hero-left"]')!.textContent)).toBe('300,00 ₴ left today');
+    });
+
+    it('marks expenses of a category left out of the budget, and they do not lower left today', async () => {
+      const { el, rows, settle } = await setup();
+      const settings = await withShare();
+      await settings.setBudgetResetDay(23);
+      await settings.setBalance(1_200_000);
+      const rent = await TestBed.inject(CategoryRepository).add('Rent', 'normal', false);
+      await TestBed.inject(ExpenseRepository).add({ amountKopecks: 800_000, categoryId: rent.id, date: '2026-11-23' });
+      await settle(
+        () =>
+          rows().length === 1 &&
+          norm(el.querySelector('[data-testid="hero-balance"]')?.textContent) === '4 000,00 ₴' &&
+          norm(el.querySelector('[data-testid="hero-left"]')?.textContent) === '400,00 ₴ left today',
+      );
+      expect(rows()[0]).toContain('not in budget');
     });
 
     it('turns yellow from 80 % of the limit', async () => {

@@ -18,12 +18,15 @@ export function weekDays(monday: DateKey): DateKey[] {
   return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 }
 
-export function formatWeekLabel(monday: DateKey): string {
-  const sunday = addDays(monday, 6);
-  if (monday.slice(0, 7) === sunday.slice(0, 7)) {
-    return `${Number(monday.slice(8))}–${dayMonthFormat.format(toUtcDate(sunday))}`;
+export function formatRange(from: DateKey, to: DateKey): string {
+  if (from.slice(0, 7) === to.slice(0, 7)) {
+    return `${Number(from.slice(8))}–${dayMonthFormat.format(toUtcDate(to))}`;
   }
-  return `${dayMonthFormat.format(toUtcDate(monday))} – ${dayMonthFormat.format(toUtcDate(sunday))}`;
+  return `${dayMonthFormat.format(toUtcDate(from))} – ${dayMonthFormat.format(toUtcDate(to))}`;
+}
+
+export function formatWeekLabel(monday: DateKey): string {
+  return formatRange(monday, addDays(monday, 6));
 }
 
 export function formatLongDay(day: DateKey): string {

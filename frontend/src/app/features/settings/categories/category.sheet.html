@@ -46,6 +46,23 @@
     <p class="hint">Frozen keeps money aside: it is left out of the daily limit until you return it.</p>
   }
 
+  @if (type() === 'normal') {
+    <button
+      type="button"
+      class="toggle"
+      role="switch"
+      data-testid="in-budget"
+      [attr.aria-checked]="inBudget()"
+      (click)="inBudget.set(!inBudget())"
+    >
+      <span class="toggle-text">
+        <span>Counts in daily budget</span>
+        <span class="toggle-hint">Off for things like rent: they still come off the balance</span>
+      </span>
+      <span class="switch" [class.on]="inBudget()" aria-hidden="true"><span class="knob"></span></span>
+    </button>
+  }
+
   <div class="actions">
     @if (category) {
       <button type="button" class="btn danger" data-testid="remove-category" (click)="remove()">Remove</button>

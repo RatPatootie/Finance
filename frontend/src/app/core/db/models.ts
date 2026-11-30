@@ -25,6 +25,8 @@ export interface Category {
   sortOrder: number;
   // Missing on categories created before types existed; read through categoryType().
   type?: CategoryType;
+  // Missing on older categories, which count in the daily budget; read through countsInBudget().
+  inDailyBudget?: boolean;
   isHidden: Flag;
   updatedAt: string;
   isDeleted: Flag;
@@ -32,6 +34,10 @@ export interface Category {
 
 export function categoryType(c: Pick<Category, 'type'>): CategoryType {
   return c.type ?? 'normal';
+}
+
+export function countsInBudget(c: Pick<Category, 'type' | 'inDailyBudget'>): boolean {
+  return categoryType(c) === 'normal' && c.inDailyBudget !== false;
 }
 
 export const CATEGORY_NAME_MAX = 24;
@@ -49,6 +55,8 @@ export interface BudgetSettings {
   showFrozen?: boolean;
   // Whole percent 1-100; missing means the user has not set it yet.
   dailySharePercent?: number;
+  // Day of month 1-31 the carry-over starts again; missing means 1.
+  budgetResetDay?: number;
   updatedAt: string;
 }
 

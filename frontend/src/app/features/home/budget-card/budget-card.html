@@ -1,0 +1,100 @@
+@if (budget() === null) {
+  <section class="summary" aria-label="Budget">
+    <button type="button" class="setup" data-testid="setup-balance" (click)="openSettings($event)">
+      <span class="setup-title">Set your balance</span>
+      <span class="setup-text">to see how much you can spend today</span>
+    </button>
+  </section>
+} @else if (budget(); as b) {
+  <section
+    class="card"
+    aria-label="Budget"
+    data-testid="budget-card"
+    [class.flipped]="flipped()"
+    appSwipe
+    (swipe)="flip()"
+    (click)="flip()"
+  >
+    <div class="inner">
+      <div class="face front" [attr.aria-hidden]="flipped()" [inert]="flipped()">
+        <p class="label">Balance</p>
+        <p class="figure" data-testid="hero-balance">{{ money(shownBalance()) }}</p>
+        @if (b.left !== null && b.status !== null) {
+          <p class="left" [class]="'status-' + b.status" data-testid="hero-left" [attr.data-status]="b.status">
+            <span class="dot" aria-hidden="true"></span>
+            @if (b.left >= 0) {
+              <span><strong>{{ money(b.left) }}</strong> left today</span>
+            } @else {
+              <span><strong>{{ money(-b.left) }}</strong> over today</span>
+            }
+          </p>
+          <div class="usage" [class]="'status-' + b.status" data-testid="usage">
+            <div
+              class="track"
+              role="progressbar"
+              [attr.aria-label]="money(b.spentToday) + ' of ' + money(b.available ?? 0) + ' used today'"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="usedPercent()"
+            >
+              <div class="fill" data-testid="usage-fill" [style.width.%]="usedPercent()"></div>
+            </div>
+          </div>
+        } @else {
+          <button type="button" class="share-prompt" data-testid="setup-share" (click)="openSettings($event)">
+            Set your daily share of income to see what's left today
+          </button>
+        }
+      </div>
+
+      <div class="face back" data-testid="card-back" [attr.aria-hidden]="!flipped()" [inert]="!flipped()">
+        @if (pay(); as p) {
+          <p class="countdown">
+            <strong data-testid="days-to-payday">{{ p.daysToPayday }}</strong>
+            {{ p.daysToPayday === 1 ? 'day' : 'days' }} to payday
+          </p>
+          @if (p.budget !== null && p.pace !== null) {
+            <div class="race" data-testid="race">
+              <span class="race-label">Time</span>
+              <span class="track"><span class="fill time" data-testid="time-fill" [style.width.%]="timePercent()"></span></span>
+              <span class="race-label">Money</span>
+              <span class="track">
+                <span
+                  class="fill money"
+                  data-testid="money-fill"
+                  [class.ahead]="moneyPercent() > timePercent()"
+                  [style.width.%]="moneyPercent()"
+                ></span>
+              </span>
+            </div>
+            <p class="pace" data-testid="pace" [class.over]="p.pace < 0">
+              {{ p.pace >= 0 ? money(p.pace) + ' under pace' : money(-p.pace) + ' over pace' }}
+            </p>
+          }
+          @if (top().length) {
+            <ul class="top">
+              @for (c of top(); track c.name) {
+                <li data-testid="top-category">
+                  <span class="top-name">{{ c.name }}</span>
+                  <span class="top-bar"><span [style.width.%]="c.percent"></span></span>
+                  <span class="top-amt">{{ money(c.amount) }}</span>
+                </li>
+              }
+            </ul>
+          }
+          @if (p.frozen > 0) {
+            <p class="frozen" data-testid="pay-frozen">{{ money(p.frozen) }} frozen</p>
+          }
+          @if (p.budget === null) {
+            <button type="button" class="share-prompt" data-testid="back-setup-share" (click)="openSettings($event)">
+              Set your daily share of income
+            </button>
+          }
+        }
+      </div>
+    </div>
+    <button type="button" class="sr-only" [attr.aria-pressed]="flipped()" data-testid="flip-card" (click)="$event.stopPropagation(); flip()">
+      {{ flipped() ? 'Show balance' : 'Show pay period' }}
+    </button>
+  </section>
+}

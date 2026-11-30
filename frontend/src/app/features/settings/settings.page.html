@@ -34,6 +34,12 @@
         <span class="value" [class.unset]="share() === null">{{ share() === null ? 'Not set' : share() + ' %' }}</span>
       </button>
     </li>
+    <li>
+      <button type="button" class="row" data-testid="row-reset-day" (click)="editResetDay()">
+        <span class="name">Budget reset day</span>
+        <span class="value">Day {{ settings()?.budgetResetDay ?? 1 }}</span>
+      </button>
+    </li>
   </ul>
   <p class="note">
     Enter the money you have now. New expenses are taken off it and your income is added on payday. If it drifts from

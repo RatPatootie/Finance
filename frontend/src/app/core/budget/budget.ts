@@ -1,4 +1,4 @@
-import { DateKey } from '../date/kyiv-date';
+import { addDays, DateKey } from '../date/kyiv-date';
 import { BudgetSettings, Expense } from '../db/models';
 
 export type BudgetStatus = 'green' | 'yellow' | 'red';
@@ -7,6 +7,7 @@ export interface Budget {
   balance: number;
   frozen: number;
   limit: number | null;
+  available: number | null;
   spentToday: number;
   left: number | null;
   status: BudgetStatus | null;
@@ -93,18 +94,70 @@ export function dailyLimit(settings: Pick<BudgetSettings, 'monthlyIncomeKopecks'
   return Math.floor((settings.monthlyIncomeKopecks * share) / (100 * daysInMonth(y, m)));
 }
 
-export function spentOn(day: DateKey, records: readonly Expense[], frozenIds: ReadonlySet<string>): number {
+export function spentOn(day: DateKey, records: readonly Expense[], ignoredIds: ReadonlySet<string>): number {
   let sum = 0;
   for (const r of records) {
-    if (!r.isDeleted && r.date === day && !frozenIds.has(r.categoryId)) sum += r.amountKopecks;
+    if (!r.isDeleted && r.date === day && !ignoredIds.has(r.categoryId)) sum += r.amountKopecks;
   }
   return sum;
 }
 
-export function spendingStatus(limit: number, spent: number): BudgetStatus {
-  if (limit <= 0 || spent > limit) return 'red';
-  if (spent * YELLOW_DEN >= limit * YELLOW_NUM) return 'yellow';
+export function spendingStatus(available: number, spent: number): BudgetStatus {
+  if (available <= 0 || spent > available) return 'red';
+  if (spent * YELLOW_DEN >= available * YELLOW_NUM) return 'yellow';
   return 'green';
+}
+
+export function periodStart(day: DateKey, resetDay: number): DateKey {
+  const [y, m, d] = parts(day);
+  const thisMonth = Math.min(resetDay, daysInMonth(y, m));
+  if (d >= thisMonth) return toKey(y, m, thisMonth);
+  const [py, pm] = m === 1 ? [y - 1, 12] : [y, m - 1];
+  return toKey(py, pm, Math.min(resetDay, daysInMonth(py, pm)));
+}
+
+export function periodEnd(day: DateKey, resetDay: number): DateKey {
+  const [y, m] = parts(periodStart(day, resetDay));
+  const [ny, nm] = m === 12 ? [y + 1, 1] : [y, m + 1];
+  return addDays(toKey(ny, nm, Math.min(resetDay, daysInMonth(ny, nm))), -1);
+}
+
+export interface DayFigures {
+  day: DateKey;
+  limit: number;
+  spent: number;
+  available: number;
+  endLeft: number;
+}
+
+// Carry restarts on every period's first day, so a range may span two periods.
+export function budgetWalk(
+  settings: BudgetSettings,
+  records: readonly Expense[],
+  from: DateKey,
+  to: DateKey,
+  ignoredIds: ReadonlySet<string>,
+): Map<DateKey, DayFigures> | null {
+  if (dailyLimit(settings, from) === null) return null;
+  const resetDay = settings.budgetResetDay ?? 1;
+  const start = periodStart(from, resetDay);
+  const byDay = new Map<DateKey, number>();
+  for (const r of records) {
+    if (r.isDeleted || ignoredIds.has(r.categoryId) || r.date < start || r.date > to) continue;
+    byDay.set(r.date, (byDay.get(r.date) ?? 0) + r.amountKopecks);
+  }
+  const result = new Map<DateKey, DayFigures>();
+  let carry = 0;
+  for (let day = start; day <= to; day = addDays(day, 1)) {
+    if (periodStart(day, resetDay) === day) carry = 0;
+    const limit = dailyLimit(settings, day) ?? 0;
+    const spent = byDay.get(day) ?? 0;
+    const available = carry + limit;
+    const endLeft = available - spent;
+    if (day >= from) result.set(day, { day, limit, spent, available, endLeft });
+    carry = endLeft;
+  }
+  return result;
 }
 
 export function computeBudget(
@@ -112,7 +165,8 @@ export function computeBudget(
   expenses: readonly Expense[],
   today: DateKey,
   frozen: FrozenInfo = NO_FROZEN,
-  todayRecords: readonly Expense[] = expenses,
+  periodRecords: readonly Expense[] = expenses,
+  excludedIds: ReadonlySet<string> = new Set(),
 ): Budget | null {
   if (settings.balanceKopecks === null || settings.balanceDate === null) return null;
 
@@ -124,21 +178,88 @@ export function computeBudget(
   const income = settings.monthlyIncomeKopecks * paydaysBetween(settings.balanceDate, today, settings.payday);
   const balance = settings.balanceKopecks + income - spentSinceBalance;
 
-  // Today's spending is not tied to the balance anchor: anything dated today counts against the limit.
-  const spentToday = spentOn(today, todayRecords, frozen.ids);
-  const limit = dailyLimit(settings, today);
-  const left = limit === null ? null : limit - spentToday;
-  const status = limit === null ? null : spendingStatus(limit, spentToday);
-
-  return { balance, frozen: frozen.total, limit, spentToday, left, status };
+  const ignored = new Set([...frozen.ids, ...excludedIds]);
+  const start = periodStart(today, settings.budgetResetDay ?? 1);
+  const figures = budgetWalk(settings, periodRecords, start, today, ignored)?.get(today);
+  if (!figures) {
+    return { balance, frozen: frozen.total, limit: null, available: null, spentToday: spentOn(today, periodRecords, ignored), left: null, status: null };
+  }
+  return {
+    balance,
+    frozen: frozen.total,
+    limit: figures.limit,
+    available: figures.available,
+    spentToday: figures.spent,
+    left: figures.endLeft,
+    status: spendingStatus(figures.available, figures.spent),
+  };
 }
 
 export type DayState = 'none' | 'ok' | 'over' | 'unknown';
 
-export function dayState(dayRecords: readonly Expense[], limit: number | null, frozenIds: ReadonlySet<string>): DayState {
-  const spends = dayRecords.some((e) => !e.isDeleted && !frozenIds.has(e.categoryId));
+export function dayState(dayRecords: readonly Expense[], figures: DayFigures | null | undefined, ignoredIds: ReadonlySet<string>): DayState {
+  const spends = dayRecords.some((e) => !e.isDeleted && !ignoredIds.has(e.categoryId));
   if (!spends) return 'none';
-  if (limit === null) return 'unknown';
-  const day = dayRecords[0].date;
-  return spentOn(day, dayRecords, frozenIds) > limit ? 'over' : 'ok';
+  if (!figures) return 'unknown';
+  return figures.endLeft < 0 ? 'over' : 'ok';
+}
+
+export interface PaySummary {
+  daysTotal: number;
+  daysPassed: number;
+  daysToPayday: number;
+  budget: number | null;
+  budgetSoFar: number | null;
+  spent: number;
+  pace: number | null;
+  top: { categoryId: string; amount: number }[];
+}
+
+function daysFrom(from: DateKey, to: DateKey): number {
+  const [fy, fm, fd] = parts(from);
+  const [ty, tm, td] = parts(to);
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000);
+}
+
+export function paySummary(
+  settings: BudgetSettings,
+  records: readonly Expense[],
+  today: DateKey,
+  ignoredIds: ReadonlySet<string>,
+): PaySummary {
+  const start = periodStart(today, settings.payday);
+  const end = periodEnd(today, settings.payday);
+  const byCategory = new Map<string, number>();
+  let spent = 0;
+  for (const r of records) {
+    if (r.isDeleted || ignoredIds.has(r.categoryId) || r.date < start || r.date > today) continue;
+    spent += r.amountKopecks;
+    byCategory.set(r.categoryId, (byCategory.get(r.categoryId) ?? 0) + r.amountKopecks);
+  }
+  const top = [...byCategory]
+    .map(([categoryId, amount]) => ({ categoryId, amount }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 3);
+
+  let budget: number | null = null;
+  let budgetSoFar: number | null = null;
+  if (dailyLimit(settings, today) !== null) {
+    budget = 0;
+    budgetSoFar = 0;
+    for (let day = start; day <= end; day = addDays(day, 1)) {
+      const limit = dailyLimit(settings, day) ?? 0;
+      budget += limit;
+      if (day <= today) budgetSoFar += limit;
+    }
+  }
+  return {
+    daysTotal: daysFrom(start, end) + 1,
+    daysPassed: daysFrom(start, today) + 1,
+    daysToPayday: daysFrom(today, addDays(end, 1)),
+    budget,
+    budgetSoFar,
+    spent,
+    pace: budgetSoFar === null ? null : budgetSoFar - spent,
+    top,
+  };
 }

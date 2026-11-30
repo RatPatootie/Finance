@@ -38,6 +38,7 @@ describe('BudgetService', () => {
     const { settings, expenses, waitBudget } = await setup();
     await settings.setMonthlyIncome(3_000_000);
     await settings.setDailyShare(40);
+    await settings.setBudgetResetDay(24);
     await settings.setBalance(1_200_000);
     await waitBudget((b) => b.balance === 1_200_000 && b.limit === 40_000);
 
@@ -72,6 +73,7 @@ describe('BudgetService', () => {
     await settings.setBalance(1_000_000);
     await waitBudget((b) => b.limit === null && b.status === null);
     await settings.setDailyShare(40);
+    await settings.setBudgetResetDay(24);
     await waitBudget((b) => b.limit === 40_000 && b.status === 'green');
     await settings.setDailyShare(10);
     await waitBudget((b) => b.limit === 10_000);
@@ -81,6 +83,7 @@ describe('BudgetService', () => {
     const { settings, waitBudget } = await setup();
     await settings.setMonthlyIncome(3_000_000);
     await settings.setDailyShare(40);
+    await settings.setBudgetResetDay(24);
     await settings.setPayday(25);
     await settings.setBalance(1_000_000);
     await waitBudget((b) => b.balance === 1_000_000);
@@ -96,6 +99,7 @@ describe('BudgetService', () => {
     const vacation = await TestBed.inject(CategoryRepository).add('Vacation', 'frozen');
     await settings.setMonthlyIncome(3_000_000);
     await settings.setDailyShare(40);
+    await settings.setBudgetResetDay(24);
     await settings.setBalance(1_200_000);
     await waitBudget((b) => b.limit === 40_000);
 

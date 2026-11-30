@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { CategoryNameError, CategoryRemoveError, CategoryRepository } from './category.repository';
 import { ExpenseRepository } from './expense.repository';
-import { categoryType } from './models';
+import { categoryType, countsInBudget } from './models';
 import { provideTestDb, until } from './testing';
 
 describe('CategoryRepository', () => {
@@ -25,6 +25,26 @@ describe('CategoryRepository', () => {
   it('old categories without a type read as normal', () => {
     expect(categoryType({})).toBe('normal');
     expect(categoryType({ type: 'frozen' })).toBe('frozen');
+  });
+
+  it('old categories count in the daily budget; frozen ones never do', () => {
+    expect(countsInBudget({})).toBe(true);
+    expect(countsInBudget({ inDailyBudget: false })).toBe(false);
+    expect(countsInBudget({ type: 'frozen' })).toBe(false);
+  });
+
+  it('the budget switch is saved on add and on change, and keeps the rest of the record', async () => {
+    const { db, repo, id } = await seeded();
+    const rent = await repo.add('Rent', 'normal', false);
+    expect((await db.categories.get(rent.id))!.inDailyBudget).toBe(false);
+    const fun = await id('Fun');
+    const before = (await db.categories.get(fun))!;
+    await repo.setInDailyBudget(fun, false);
+    const after = (await db.categories.get(fun))!;
+    expect(after).toMatchObject({ name: 'Fun', sortOrder: before.sortOrder, inDailyBudget: false });
+    expect(after.updatedAt > before.updatedAt).toBe(true);
+    await repo.setInDailyBudget(fun, true);
+    expect((await db.categories.get(fun))!.inDailyBudget).toBe(true);
   });
 
   it('adds normal and frozen categories at the end', async () => {

@@ -7,6 +7,7 @@ import { addDays, DateKey } from '../../../core/date/kyiv-date';
 import { TodayService } from '../../../core/date/today.service';
 import { formatLongDay, formatWeekLabel, startOfWeek, weekDays, weeksBetween } from '../../../core/date/week';
 import { ExpenseRepository } from '../../../core/db/expense.repository';
+import { Swipe } from '../../../core/ui/swipe';
 import { Expense } from '../../../core/db/models';
 
 interface DaySquare {
@@ -30,6 +31,7 @@ const STATE_TEXT: Record<DayState, string> = {
 @Component({
   selector: 'app-week-strip',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Swipe],
   templateUrl: './week-strip.html',
   styleUrl: './week-strip.scss',
 })
@@ -47,18 +49,28 @@ export class WeekStrip {
   protected readonly label = computed(() => formatWeekLabel(this.monday()));
   protected readonly isCurrentWeek = computed(() => this.offset() >= 0);
 
+  private readonly range = computed(() => `${this.budget.periodStartOf(this.monday())}|${addDays(this.monday(), 6)}`);
+
   private readonly records = toSignal(
-    toObservable(this.monday).pipe(switchMap((monday) => this.expenses.between$(monday, addDays(monday, 6)))),
+    toObservable(this.range).pipe(
+      switchMap((range) => {
+        const [from, to] = range.split('|');
+        return this.expenses.between$(from, to);
+      }),
+    ),
     { initialValue: [] as Expense[] },
   );
 
   protected readonly days = computed<DaySquare[]>(() => {
     const today = this.today();
-    const ids = this.budget.frozenIds();
-    return weekDays(this.monday()).map((key, i) => {
+    const ids = this.budget.ignoredIds();
+    const monday = this.monday();
+    const lastShown = addDays(monday, 6) < today ? addDays(monday, 6) : today;
+    const figures = monday <= today ? this.budget.figures(this.records(), monday, lastShown) : null;
+    return weekDays(monday).map((key, i) => {
       const isFuture = key > today;
       const dayRecords = this.records().filter((e) => e.date === key);
-      const state = isFuture ? 'none' : dayState(dayRecords, this.budget.limitFor(key), ids);
+      const state = isFuture ? 'none' : dayState(dayRecords, figures?.get(key), ids);
       return {
         key,
         letter: LETTERS[i],
