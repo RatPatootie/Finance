@@ -1,0 +1,20 @@
+<div class="sheet">
+  <h2>{{ data.title }}</h2>
+  <p class="hint" data-testid="set-pin-step">
+    @if (error()) {
+      <span class="error" data-testid="set-pin-error">{{ error() }}</span>
+    } @else if (first() === null) {
+      Choose 4 to 6 digits
+    } @else {
+      Enter the same PIN again
+    }
+  </p>
+  @if (data.warn && first() === null) {
+    <p class="warn" data-testid="set-pin-warning">
+      If you forget this PIN and haven't added Face ID, it can't be reset. The only way back is clearing this site's data,
+      which deletes your records on this phone.
+    </p>
+  }
+  <app-pin-pad [(digits)]="digits" [length]="first()?.length ?? null" (entered)="onEntered($event)" />
+  <button type="button" class="text" data-testid="cancel-pin" (click)="cancel()">Cancel</button>
+</div>

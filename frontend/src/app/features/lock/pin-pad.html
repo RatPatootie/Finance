@@ -1,0 +1,9 @@
+<div class="dots" role="img" [attr.aria-label]="digits().length + ' digits entered'" data-testid="pin-dots">
+  @for (filled of slots(); track $index) {
+    <span class="dot" [class.filled]="filled"></span>
+  }
+</div>
+<app-keypad [separator]="false" [class.disabled]="disabled()" (press)="onKey($event)" />
+@if (length() === null) {
+  <button type="button" class="done" data-testid="pin-done" [disabled]="!canFinish()" (click)="finish()">Next</button>
+}

@@ -1,1 +1,5 @@
-<router-outlet />
+@if (lock.status() === 'locked') {
+  <app-lock-screen />
+} @else {
+  <router-outlet />
+}

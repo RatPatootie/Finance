@@ -15,6 +15,7 @@ Done:
 - Budget card: swipe or tap the balance to flip it to the pay period (payday to payday): days to payday, time against money spent, whether you are under or over pace, the top three categories and frozen money
 - Home screen, top to bottom: your balance and how much is left for today (green, yellow at 80 % of the daily limit, red when over), the add button, the week strip and the chosen day's list
 - Settings: current balance, monthly income, payday, the daily share of income (the % of income for everyday spending) and the budget reset day, typed on a keypad (balance and income also with + − × ÷ = so you can add up several accounts); new expenses come off the balance and income is added on payday
+- App lock (off by default, turn it on in Settings): a 4–6 digit PIN and, where the phone supports it, Face ID / Touch ID. Once unlocked the app stays open for 7 days. After 5 wrong PINs you wait 30 s, doubling up to 15 min. Changing the PIN, removing Face ID or turning the lock off needs the PIN or Face ID. It is a privacy lock, not encryption: the data on the phone is not encrypted, and a forgotten PIN can't be reset unless Face ID was added (the only other way back is clearing the site's data, which deletes your records)
 - Works fully offline; data is stored on the device (IndexedDB)
 
 > On iPhone, use **Share → Add to Home Screen**. Safari can clear the data of websites you haven't opened for a while, and an installed app is kept safer. Backend sync (planned) will be the real backup.

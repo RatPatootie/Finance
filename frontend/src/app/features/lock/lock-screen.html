@@ -1,0 +1,27 @@
+<main class="lock" aria-labelledby="lock-title">
+  <img class="icon" src="favicon.svg" alt="" width="64" height="64" />
+  <h1 id="lock-title">Finance is locked</h1>
+  <p class="hint" data-testid="lock-hint" aria-live="polite">
+    @if (secondsLeft() > 0) {
+      Too many wrong PINs. Try again in {{ secondsLeft() }} s.
+    } @else if (error()) {
+      <span class="error">{{ error() }}</span>
+    } @else {
+      Enter your PIN
+    }
+  </p>
+
+  @if (lock.hasPasskey()) {
+    <button type="button" class="face" data-testid="unlock-face" [disabled]="busy()" (click)="useFaceId()">
+      Unlock with Face ID
+    </button>
+  }
+
+  <app-pin-pad
+    class="pad"
+    [(digits)]="digits"
+    [length]="lock.pinLength()"
+    [disabled]="busy() || secondsLeft() > 0"
+    (entered)="onPin($event)"
+  />
+</main>

@@ -1,0 +1,15 @@
+<div class="sheet">
+  <h2>{{ title }}</h2>
+  <p class="hint">
+    @if (error()) {
+      <span class="error" data-testid="confirm-error">{{ error() }}</span>
+    } @else {
+      Confirm with your PIN{{ lock.hasPasskey() ? ' or Face ID' : '' }}
+    }
+  </p>
+  @if (lock.hasPasskey()) {
+    <button type="button" class="face" data-testid="confirm-face" [disabled]="busy()" (click)="useFaceId()">Use Face ID</button>
+  }
+  <app-pin-pad [(digits)]="digits" [length]="lock.pinLength()" [disabled]="busy()" (entered)="onPin($event)" />
+  <button type="button" class="text" data-testid="cancel-confirm" (click)="cancel()">Cancel</button>
+</div>

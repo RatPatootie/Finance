@@ -22,6 +22,7 @@ const DIGITS: KeyDef[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) =
 })
 export class Keypad {
   readonly operators = input(false);
+  readonly separator = input(true);
   readonly press = output<KeypadKey>();
   readonly calc = output<CalcOperator | '='>();
   protected readonly ops: { key: CalcOperator | '='; label: string; aria: string }[] = [
