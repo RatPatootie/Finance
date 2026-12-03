@@ -22,6 +22,12 @@ All work is in `frontend/`. Requires `carry-over-daily-budget`. Follow `frontend
 
 - [x] 4.1 Replace the back with the pay period (latest payday to the day before the next): days to payday, a time bar and a money bar, the pace line, the top three categories and frozen money, with no dates. Verify specs for every "Pay period on the back" and "Where the money went" scenario.
 
+## 5. Motion and surfaces
+
+- [x] 5.1 Give the card faces a tinted surface; make the flip follow the finger, turn the way it was swiped and spring back on a short drag; cross-fade with reduced motion. Verify specs that two swipes the same way come back to the front and a swipe back the other way turns back.
+- [x] 5.2 Put the week strip on a panel; make the days follow the finger (with resistance toward the future) and slide the new week in from its side; fade with reduced motion. Verify specs for the slide direction.
+- [x] 5.3 Move the Settings button into its own row with a filled 48 px target, so the card no longer covers it.
+
 ## Workflow follow-up
 
 - Review with the user before committing.

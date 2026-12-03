@@ -55,7 +55,7 @@ export interface BudgetSettings {
   showFrozen?: boolean;
   // Whole percent 1-100; missing means the user has not set it yet.
   dailySharePercent?: number;
-  // Day of month 1-31 the carry-over starts again; missing means 1.
+  // No longer read: the carry-over now restarts on payday. Kept so stored rows stay unchanged.
   budgetResetDay?: number;
   updatedAt: string;
 }

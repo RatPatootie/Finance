@@ -52,3 +52,12 @@
 - **Old rows:** a missing reset day reads as 1, and a missing `inDailyBudget` reads as on. Nothing is backfilled.
 - **Older cached build:** it ignores the unknown fields.
 - **Tests:** specs write a settings row and categories in the previous version's shape and check that they read back with these defaults and unchanged values.
+
+## Revision: payday is the reset day
+
+After review, the user chose to drop the separate reset day and to judge each day's colour on its own.
+
+- The period start is `periodStart(day, settings.payday)`. The Settings row and `setBudgetResetDay` are removed.
+- `BudgetSettings.budgetResetDay?` stays in the model, unread, so a value saved by an earlier build stays stored unchanged.
+- `dayState` compares the day's budget spending with that day's limit, without carry-over. A day with no spending is green when a daily share is set. The past-day "left / over" amount still uses carry-over.
+- `BudgetService` reads one records query for the period, shared by the budget and the pay summary, because both now start on payday.

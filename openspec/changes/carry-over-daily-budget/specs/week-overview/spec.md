@@ -3,23 +3,24 @@
 ## MODIFIED Requirements
 
 ### Requirement: Day colours
-Each square SHALL be coloured by its day:
-- plain when the day has no budget spending;
-- green when the day has budget spending and ended at zero or above (after carry-over);
-- red when it ended below zero;
+Each day up to today SHALL be judged on its own, without carry-over:
+- green when that day's budget spending is at most that day's daily limit, including a day with no spending;
+- red when it is above the daily limit;
+- plain when no daily share is set and the day has no spending;
 - neutral when it has spending but no daily share is set.
 
 Frozen records SHALL NOT count as spending here. Today SHALL have a ring. Days after today SHALL be dimmed and SHALL NOT be selectable.
 
 #### Scenario: Within and over the limit
-- **GIVEN** the daily limit is 500,00 ₴ and the period started on Monday
-- **AND** 200,00 ₴ was spent on Monday and 900,00 ₴ on Tuesday
+- **GIVEN** the daily limit is 500,00 ₴
+- **AND** 900,00 ₴ was spent on Monday and 200,00 ₴ on Tuesday
 - **WHEN** the strip is shown
-- **THEN** Monday is green (ended at 300,00 ₴) and Tuesday is red (ended at −100,00 ₴)
+- **THEN** Monday is red and Tuesday is green, although Tuesday ended below zero after carry-over
 
 #### Scenario: No records
+- **GIVEN** the daily share is set
 - **WHEN** a past day has no records
-- **THEN** its square is plain
+- **THEN** its square is green
 
 #### Scenario: No daily share
 - **GIVEN** no daily share is set and an expense is dated 2026-11-20

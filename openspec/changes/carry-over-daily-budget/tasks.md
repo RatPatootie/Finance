@@ -23,6 +23,12 @@ All work is in `frontend/`. Follow `frontend/CLAUDE.md`, including "User data".
 - [x] 4.2 In a production build at 375×812, with data in the previous version's shape, verify nothing is lost and the defaults apply. Then set reset day 25, turn "Counts in daily budget" off for one category, add a large expense, and verify tomorrow's square and amount, in light and dark, offline included.
 - [x] 4.3 Update the README formulas and features, and verify that they match the app.
 
+## 5. Revision: payday is the reset day
+
+- [x] 5.1 Start periods on payday, remove the reset-day row and setter, and keep a stored `budgetResetDay` untouched. Verify specs that a stored reset day is ignored for the period and kept by later writes, and that Settings shows no reset-day row.
+- [x] 5.2 Colour each day by its own spending against its own limit (green with no spending). Verify budget and week-strip specs for a no-spend day after an overspent day, and an overspent day with money carried in.
+- [x] 5.3 Run all tests and the build, and check the home screen and Settings in a production build.
+
 ## Workflow follow-up
 
 - Review with the user before committing.

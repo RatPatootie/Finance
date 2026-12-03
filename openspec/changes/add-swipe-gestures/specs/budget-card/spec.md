@@ -7,7 +7,7 @@ Lets the user flip the home screen's balance card to see a summary of the curren
 ## ADDED Requirements
 
 ### Requirement: Flipping the budget card
-Swiping the balance card horizontally past a threshold, or tapping it, SHALL flip it to the other side. The app SHALL always open on the front. With reduced motion the flip SHALL happen without animation. A mostly vertical gesture SHALL scroll the page instead.
+The card SHALL sit on a tinted surface. Swiping it horizontally past a threshold, or tapping it, SHALL flip it to the other side with a 3D turn that follows the finger while dragging and turns the way it was swiped. A short drag SHALL spring back. The app SHALL open on the front. With reduced motion the sides SHALL cross-fade instead. A mostly vertical gesture SHALL scroll the page.
 
 #### Scenario: Swipe to the back and back again
 - **GIVEN** the home screen shows the front of the card

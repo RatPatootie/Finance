@@ -139,7 +139,7 @@ export function budgetWalk(
   ignoredIds: ReadonlySet<string>,
 ): Map<DateKey, DayFigures> | null {
   if (dailyLimit(settings, from) === null) return null;
-  const resetDay = settings.budgetResetDay ?? 1;
+  const resetDay = settings.payday;
   const start = periodStart(from, resetDay);
   const byDay = new Map<DateKey, number>();
   for (const r of records) {
@@ -179,7 +179,7 @@ export function computeBudget(
   const balance = settings.balanceKopecks + income - spentSinceBalance;
 
   const ignored = new Set([...frozen.ids, ...excludedIds]);
-  const start = periodStart(today, settings.budgetResetDay ?? 1);
+  const start = periodStart(today, settings.payday);
   const figures = budgetWalk(settings, periodRecords, start, today, ignored)?.get(today);
   if (!figures) {
     return { balance, frozen: frozen.total, limit: null, available: null, spentToday: spentOn(today, periodRecords, ignored), left: null, status: null };
@@ -198,10 +198,8 @@ export function computeBudget(
 export type DayState = 'none' | 'ok' | 'over' | 'unknown';
 
 export function dayState(dayRecords: readonly Expense[], figures: DayFigures | null | undefined, ignoredIds: ReadonlySet<string>): DayState {
-  const spends = dayRecords.some((e) => !e.isDeleted && !ignoredIds.has(e.categoryId));
-  if (!spends) return 'none';
-  if (!figures) return 'unknown';
-  return figures.endLeft < 0 ? 'over' : 'ok';
+  if (figures) return figures.spent > figures.limit ? 'over' : 'ok';
+  return dayRecords.some((e) => !e.isDeleted && !ignoredIds.has(e.categoryId)) ? 'unknown' : 'none';
 }
 
 export interface PaySummary {

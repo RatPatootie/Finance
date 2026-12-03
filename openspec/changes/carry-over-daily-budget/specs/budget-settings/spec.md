@@ -2,14 +2,14 @@
 
 ## ADDED Requirements
 
-### Requirement: Budget reset day
-Settings SHALL have a "Budget reset day" row where the user picks a day of the month from 1 to 31 on the same day grid as the payday. Until chosen it SHALL read "Day 1". The carry-over SHALL start again on that day.
+### Requirement: Budget restarts on payday
+Settings SHALL NOT have a separate budget reset day. The carry-over SHALL start again on the payday, and the payday hint SHALL say so. A reset day saved by an earlier build SHALL be ignored and SHALL stay stored unchanged.
 
-#### Scenario: Pick the reset day
-- **WHEN** the user picks 25
-- **THEN** the row reads "Day 25" and the next period starts on the 25th
+#### Scenario: Payday sets the period
+- **WHEN** the user picks payday 25
+- **THEN** the next budget period starts on the 25th, and Settings shows no "Budget reset day" row
 
 #### Scenario: Existing users after the update
-- **GIVEN** settings saved by the previous version, with no reset day
+- **GIVEN** settings saved by an earlier build, with or without a reset day
 - **WHEN** the new version opens
-- **THEN** the reset day reads "Day 1" and the other settings are unchanged
+- **THEN** the period follows the payday and every stored setting is unchanged

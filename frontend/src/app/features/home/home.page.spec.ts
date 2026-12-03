@@ -219,7 +219,7 @@ describe('HomePage', () => {
       const settings = TestBed.inject(SettingsRepository);
       await settings.setMonthlyIncome(3_000_000);
       await settings.setDailyShare(40);
-      await settings.setBudgetResetDay(24);
+      await settings.setPayday(24);
       return settings;
     };
 
@@ -346,7 +346,7 @@ describe('HomePage', () => {
     it('a chosen past day shows what was left, or how much it was over', async () => {
       const { el, add, settle } = await setup();
       const settings = await withShare();
-      await settings.setBudgetResetDay(22);
+      await settings.setPayday(22);
       await add(15_000, 'Food', '2026-11-22');
       const dayLeft = () => norm(el.querySelector('app-today-list.today [data-testid="day-left"]')?.textContent);
       expect(el.querySelector('[data-testid="day-left"]')).toBeNull();
@@ -364,7 +364,7 @@ describe('HomePage', () => {
       now = new Date('2026-11-24T07:00:00Z');
       TestBed.inject(TodayService).refresh();
       const settings = await withShare();
-      await settings.setBudgetResetDay(23);
+      await settings.setPayday(23);
       await settings.setBalance(1_200_000);
       await add(20_000, 'Food', '2026-11-23');
       now = new Date('2026-11-24T08:00:00Z');
@@ -376,7 +376,7 @@ describe('HomePage', () => {
     it('marks expenses of a category left out of the budget, and they do not lower left today', async () => {
       const { el, rows, settle } = await setup();
       const settings = await withShare();
-      await settings.setBudgetResetDay(23);
+      await settings.setPayday(23);
       await settings.setBalance(1_200_000);
       const rent = await TestBed.inject(CategoryRepository).add('Rent', 'normal', false);
       await TestBed.inject(ExpenseRepository).add({ amountKopecks: 800_000, categoryId: rent.id, date: '2026-11-23' });

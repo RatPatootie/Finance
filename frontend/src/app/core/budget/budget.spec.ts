@@ -87,7 +87,7 @@ describe('isCounted', () => {
 
 
 const share = (s: Partial<BudgetSettings> = {}) =>
-  settings({ monthlyIncomeKopecks: 3_000_000, dailySharePercent: 40, budgetResetDay: 24, ...s });
+  settings({ monthlyIncomeKopecks: 3_000_000, dailySharePercent: 40, payday: 24, ...s });
 
 describe('dailyLimit', () => {
   it.each([
@@ -145,7 +145,7 @@ describe('computeBudget', () => {
   });
 
   it('subtracts a backdated expense after the anchor day from the balance', () => {
-    const s = share({ balanceDate: '2026-11-20', balanceSetAt: '2026-11-20T07:00:00.000Z' });
+    const s = share({ balanceDate: '2026-11-20', balanceSetAt: '2026-11-20T07:00:00.000Z', payday: 25 });
     const b = computeBudget(s, [exp(10_000, '2026-11-22', '2026-11-24T10:00:00.000Z')], '2026-11-24')!;
     expect(b).toMatchObject({ balance: 1_190_000, spentToday: 0, limit: 40_000 });
   });
@@ -232,7 +232,7 @@ describe('budget period', () => {
 describe('carry-over', () => {
   const none = new Set<string>();
   const at = (date: string, amount: number, categoryId = 'c') => ({ ...exp(amount, date, `${date}T08:00:00.000Z`), categoryId });
-  const s = share({ budgetResetDay: 23 });
+  const s = share({ payday: 23 });
 
   it('savings carry forward: 400 + 400 - 100 = 700 today', () => {
     const b = computeBudget(s, [], '2026-11-24', undefined, [at('2026-11-23', 10_000)])!;
@@ -246,9 +246,15 @@ describe('carry-over', () => {
     expect(tomorrow).toMatchObject({ available: -20_000, left: -20_000, status: 'red' });
   });
 
+  it('restarts on payday, ignoring a reset day stored by an older build', () => {
+    const records = [at('2026-11-22', 100_000)];
+    const old = computeBudget(share({ payday: 23, budgetResetDay: 1 }), [], '2026-11-23', undefined, records)!;
+    expect(old).toMatchObject({ available: 40_000, left: 40_000 });
+  });
+
   it('a new period starts clean', () => {
     const records = [at('2026-11-30', 70_000)];
-    const dec1 = computeBudget(share({ budgetResetDay: 1 }), [], '2026-12-01', undefined, records)!;
+    const dec1 = computeBudget(share({ payday: 1 }), [], '2026-12-01', undefined, records)!;
     expect(dec1).toMatchObject({ available: 38_709, left: 38_709 });
   });
 
@@ -265,7 +271,7 @@ describe('carry-over', () => {
   });
 
   it('a walk across a reset day restarts the carry', () => {
-    const r = share({ budgetResetDay: 25 });
+    const r = share({ payday: 25 });
     const walk = budgetWalk(r, [at('2026-11-24', 2_000_000)], '2026-11-24', '2026-11-25', none)!;
     expect(walk.get('2026-11-24')!.endLeft).toBeLessThan(0);
     expect(walk.get('2026-11-25')!.available).toBe(40_000);
@@ -292,20 +298,37 @@ describe('carry-over', () => {
 describe('dayState', () => {
   const none = new Set<string>();
   const at = (date: string, amount: number) => exp(amount, date, `${date}T08:00:00.000Z`);
-  const fig = (endLeft: number) => ({ day: '2026-11-20', limit: 40_000, spent: 0, available: 0, endLeft });
-
-  it('ok when the day ended at zero or above, over below zero; none without spending; unknown without figures', () => {
-    expect(dayState([at('2026-11-20', 40_000)], fig(0), none)).toBe('ok');
-    expect(dayState([at('2026-11-20', 40_001)], fig(-1), none)).toBe('over');
-    expect(dayState([], fig(-500), none)).toBe('none');
-    expect(dayState([at('2026-11-20', 100)], null, none)).toBe('unknown');
+  const fig = (spent: number, carry = 0) => ({
+    day: '2026-11-20',
+    limit: 40_000,
+    spent,
+    available: carry + 40_000,
+    endLeft: carry + 40_000 - spent,
   });
 
-  it('a day with only ignored or deleted records counts as none', () => {
+  it("ok when the day's spending is within that day's limit, over when above it", () => {
+    expect(dayState([at('2026-11-20', 40_000)], fig(40_000), none)).toBe('ok');
+    expect(dayState([at('2026-11-20', 40_001)], fig(40_001), none)).toBe('over');
+  });
+
+  it('a day with no spending is ok, even when an earlier day left the carry-over below zero', () => {
+    expect(dayState([], fig(0, -90_000), none)).toBe('ok');
+  });
+
+  it('ignores the carry-over: a day over its own limit is over even with money carried in', () => {
+    expect(dayState([at('2026-11-20', 50_000)], fig(50_000, 30_000), none)).toBe('over');
+  });
+
+  it('without a daily share it is unknown with spending and none without', () => {
+    expect(dayState([at('2026-11-20', 100)], null, none)).toBe('unknown');
+    expect(dayState([], null, none)).toBe('none');
+  });
+
+  it('ignored or deleted records do not count', () => {
     const ids = new Set(['vac']);
     const freeze = { ...at('2026-11-29', 10_000), categoryId: 'vac' };
     const deleted = { ...at('2026-11-29', 10_000), isDeleted: 1 as const };
-    expect(dayState([freeze, deleted], fig(0), ids)).toBe('none');
+    expect(dayState([freeze, deleted], null, ids)).toBe('none');
   });
 });
 

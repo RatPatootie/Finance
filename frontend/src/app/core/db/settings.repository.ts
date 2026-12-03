@@ -38,11 +38,6 @@ export class SettingsRepository {
     return this.patch({ payday: day });
   }
 
-  setBudgetResetDay(day: number): Promise<void> {
-    if (!Number.isInteger(day) || day < 1 || day > 31) throw new Error('Reset day must be a day from 1 to 31');
-    return this.patch({ budgetResetDay: day });
-  }
-
   setDailyShare(percent: number): Promise<void> {
     if (!Number.isInteger(percent) || percent < 1 || percent > 100) {
       throw new Error('Daily share must be a whole percent from 1 to 100');

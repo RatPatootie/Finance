@@ -187,19 +187,9 @@ describe('SettingsPage', () => {
     });
   });
 
-  describe('budget reset day', () => {
-    it('reads "Day 1" until set, then saves 25 from the day grid', async () => {
-      const { text, settle, tap, waitStored } = await setup();
-      await settle(() => text('row-reset-day') === 'Day 1');
-      sheetResult = 25;
-      tap('row-reset-day');
-      expect(open).toHaveBeenCalledWith(
-        PaydaySheet,
-        expect.objectContaining({ data: expect.objectContaining({ day: 1, title: 'Budget reset day' }) }),
-      );
-      await waitStored((s) => s.budgetResetDay === 25);
-      await settle(() => text('row-reset-day') === 'Day 25');
-    });
+  it('has no separate budget reset day row: the carry-over restarts on payday', async () => {
+    const { el } = await setup();
+    expect(el.querySelector('[data-testid="row-reset-day"]')).toBeNull();
   });
 
   describe('daily share', () => {

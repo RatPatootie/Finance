@@ -11,7 +11,8 @@ Frontend only. No stored data changes.
 - **Swipe to delete.** Swiping a list row from right to left past a threshold deletes it, with the same Undo as the trash button. The row slides with the finger and shows a red delete area behind it. Below the threshold it snaps back. The trash button stays.
 - **Swipe the week strip.** Swiping left shows the next week (not past the current week), and swiping right shows the previous one, the same as the ‹ › arrows.
 - **Flip the budget card.** Swiping the balance card left or right, or tapping it, flips it over. The back covers the pay period (payday to payday, no dates): days to payday, a time bar against a money bar with a one-line pace verdict, the top three categories, and frozen money. Flipping again shows the front. The app always opens on the front.
-- **Motion.** With reduced motion, the flip and slide happen without animation. Vertical scrolling keeps working: a gesture that is mostly vertical is left to the page.
+- **Motion.** The card flip is a 3D turn that follows the finger and turns the way it was swiped; the new week slides in from its side while the days follow the finger. With reduced motion, both cross-fade instead. Vertical scrolling keeps working: a gesture that is mostly vertical is left to the page.
+- **Surfaces.** The budget card and the week strip each sit on their own tinted surface, and the Settings button has its own row so the card can't cover it.
 
 ## Capabilities
 

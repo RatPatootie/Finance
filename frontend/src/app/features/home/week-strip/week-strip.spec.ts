@@ -80,7 +80,7 @@ describe('WeekStrip', () => {
     const { settle, state, add, settings } = await setup();
     await settings.setMonthlyIncome(3_000_000);
     await settings.setDailyShare(40);
-    await settings.setBudgetResetDay(23);
+    await settings.setPayday(23);
     now = new Date('2026-11-23T08:00:00Z');
     await add(20_000, '2026-11-23');
     now = new Date('2026-11-24T08:00:00Z');
@@ -88,6 +88,31 @@ describe('WeekStrip', () => {
     await add(70_000, '2026-11-24');
     await settle(() => state('2026-11-23') === 'ok' && state('2026-11-24') === 'over');
     expect(state('2026-11-25')).toBe('none');
+  });
+
+  it("each day is judged on its own: green with no spending, and not dragged red by the day before", async () => {
+    const { settle, state, add, settings } = await setup();
+    await settings.setMonthlyIncome(3_000_000);
+    await settings.setDailyShare(40);
+    await settings.setPayday(23);
+    now = new Date('2026-11-26T08:00:00Z');
+    TestBed.inject(TodayService).refresh();
+    await add(100_000, '2026-11-23');
+    await add(10_000, '2026-11-24');
+    await settle(() => state('2026-11-23') === 'over');
+    expect(state('2026-11-24')).toBe('ok');
+    expect(state('2026-11-25')).toBe('ok');
+    expect(state('2026-11-26')).toBe('ok');
+    expect(state('2026-11-27')).toBe('none');
+  });
+
+  it('the new week slides in from the side the user moved to', async () => {
+    const { el, settle, label, tap } = await setup();
+    await settle(() => label() === '23–29 Nov');
+    tap('prev-week');
+    await settle(() => !!el.querySelector('.days.from-left'));
+    tap('next-week');
+    await settle(() => !!el.querySelector('.days.from-right'));
   });
 
   it('neutral without a daily share; days before the balance get a colour once it is set', async () => {

@@ -92,14 +92,11 @@ describe('SettingsRepository', () => {
     });
   });
 
-  it('reset day: missing on old rows, saved as a whole day 1-31', async () => {
+  it('a stored reset day from an older build is kept untouched by later writes', async () => {
     const repo = setup();
-    await db.settings.put({ ...DEFAULT_SETTINGS, balanceKopecks: 500_000, payday: 25, updatedAt: '2026-11-20T07:00:00.000Z' });
-    expect((await repo.get()).budgetResetDay).toBeUndefined();
-    expect(() => repo.setBudgetResetDay(0)).toThrow();
-    expect(() => repo.setBudgetResetDay(32)).toThrow();
-    await repo.setBudgetResetDay(25);
-    expect(await repo.get()).toMatchObject({ budgetResetDay: 25, balanceKopecks: 500_000, payday: 25 });
+    await db.settings.put({ ...DEFAULT_SETTINGS, balanceKopecks: 500_000, payday: 25, budgetResetDay: 3, updatedAt: '2026-11-20T07:00:00.000Z' });
+    await repo.setPayday(10);
+    expect(await repo.get()).toMatchObject({ budgetResetDay: 3, balanceKopecks: 500_000, payday: 10 });
   });
 
   it('daily share takes a whole percent from 1 to 100', async () => {

@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { BudgetService } from '../../../core/budget/budget.service';
 import { CategoryRepository } from '../../../core/db/category.repository';
 import { formatUah } from '../../../core/money/money';
-import { Swipe } from '../../../core/ui/swipe';
+import { Swipe, SwipeDirection } from '../../../core/ui/swipe';
 
 @Component({
   selector: 'app-budget-card',
@@ -20,7 +20,9 @@ export class BudgetCard {
   protected readonly budget = this.budgetService.budget;
   private readonly categories = inject(CategoryRepository);
   protected readonly pay = this.budgetService.paySummary;
-  protected readonly flipped = signal(false);
+  protected readonly angle = signal(0);
+  protected readonly drag = signal(0);
+  protected readonly flipped = computed(() => Math.abs(this.angle() / 180) % 2 === 1);
 
   protected readonly shownBalance = computed(() => {
     const b = this.budget();
@@ -52,8 +54,14 @@ export class BudgetCard {
     }));
   });
 
-  protected flip(): void {
-    this.flipped.update((f) => !f);
+  protected onDrag(dx: number): void {
+    this.drag.set(Math.max(-150, Math.min(150, dx * 0.6)));
+  }
+
+  // The angle keeps growing instead of toggling 0/180, so the card always turns the way the finger went.
+  protected flip(direction: SwipeDirection): void {
+    this.drag.set(0);
+    this.angle.update((a) => a + (direction === 'right' ? 180 : -180));
   }
 
   protected openSettings(event: Event): void {

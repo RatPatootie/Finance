@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { switchMap } from 'rxjs';
 import { dayState, DayState } from '../../../core/budget/budget';
@@ -83,12 +83,24 @@ export class WeekStrip {
     });
   });
 
+  protected readonly drag = signal(0);
+  protected readonly enterFrom = signal<'left' | 'right' | null>(null);
+
+  protected onDrag(dx: number): void {
+    const blocked = dx < 0 && this.isCurrentWeek();
+    this.drag.set(blocked ? dx * 0.15 : dx * 0.6);
+  }
+
   protected previous(): void {
+    this.drag.set(0);
+    this.enterFrom.set('left');
     this.offset.update((o) => o - 1);
   }
 
   protected next(): void {
+    this.drag.set(0);
     if (this.isCurrentWeek()) return;
+    this.enterFrom.set('right');
     this.offset.update((o) => o + 1);
   }
 

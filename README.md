@@ -11,10 +11,10 @@ Done:
 - Today's expenses with a day total (the 3 newest on the home screen, with Show all); tap one to edit it, or delete it (trash button or swipe left) with Undo
 - Categories: five to start with (Food, Transport, Health, Shopping, Fun); add, rename and remove them in Settings, and removing one moves its records to another category or to "Other"; a category can be left out of the daily budget (it still comes off the balance)
 - Frozen categories set money aside: frozen records are always listed on their day, never count as spending, and are kept out of the balance shown on the home screen; you can return them in Settings
-- Week strip on the home screen: 7 days coloured by how each day ended (green, red when below zero), arrows or a swipe to switch weeks; tap a day to show and edit its records and what was left that day (the add button then adds to that day)
-- Budget card: swipe or tap the balance to flip it to the pay period (payday to payday): days to payday, time against money spent, whether you are under or over pace, the top three categories and frozen money
+- Week strip on the home screen: 7 days, each green when that day's spending stayed within that day's limit (also with no spending) and red when it went over, arrows or a swipe to switch weeks (the new week slides in); tap a day to show and edit its records and what was left that day (the add button then adds to that day)
+- Budget card: swipe or tap the balance to flip it (it turns with your finger) to the pay period (payday to payday): days to payday, time against money spent, whether you are under or over pace, the top three categories and frozen money
 - Home screen, top to bottom: your balance and how much is left for today (green, yellow at 80 % of the daily limit, red when over), the add button, the week strip and the chosen day's list
-- Settings: current balance, monthly income, payday, the daily share of income (the % of income for everyday spending) and the budget reset day, typed on a keypad (balance and income also with + − × ÷ = so you can add up several accounts); new expenses come off the balance and income is added on payday
+- Settings: current balance, monthly income, payday, and the daily share of income (the % of income for everyday spending), typed on a keypad (balance and income also with + − × ÷ = so you can add up several accounts); new expenses come off the balance and income is added on payday
 - App lock (off by default, turn it on in Settings): a 4–6 digit PIN and, where the phone supports it, Face ID / Touch ID. Once unlocked the app stays open for 7 days. After 5 wrong PINs you wait 30 s, doubling up to 15 min. Changing the PIN, removing Face ID or turning the lock off needs the PIN or Face ID. It is a privacy lock, not encryption: the data on the phone is not encrypted, and a forgotten PIN can't be reset unless Face ID was added (the only other way back is clearing the site's data, which deletes your records)
 - Works fully offline; data is stored on the device (IndexedDB)
 
@@ -30,7 +30,7 @@ Planned:
 |---|---|
 | Shown balance | balance − frozen amounts |
 | Daily limit | monthly income × daily share % ÷ days in the current month (rounded down to kopecks) |
-| Budget period | from the budget reset day to the day before the next one |
+| Budget period | from payday to the day before the next payday |
 | Available today | sum of the daily limits since the period started − budget spending before today (savings and overspending carry over) |
 | Left for today | available today − spent today (frozen records and categories left out of the budget are not budget spending) |
 | Forecast | average daily spend over the last 7 days × days left |

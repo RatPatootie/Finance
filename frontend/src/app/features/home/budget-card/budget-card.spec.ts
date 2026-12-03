@@ -47,6 +47,20 @@ describe('BudgetCard', () => {
     await settle(() => !card.classList.contains('flipped'));
   });
 
+  it('turns the way the finger went, and twice the same way comes back to the front', async () => {
+    const { q, settle } = await setup();
+    const card = q('budget-card')!;
+    const inner = card.querySelector<HTMLElement>('.inner')!;
+    drag(card, 80);
+    await settle(() => inner.style.transform === 'rotateY(180deg)');
+    drag(card, 80);
+    await settle(() => inner.style.transform === 'rotateY(360deg)');
+    expect(card.classList.contains('flipped')).toBe(false);
+    drag(card, -80);
+    await settle(() => inner.style.transform === 'rotateY(180deg)');
+    expect(card.classList.contains('flipped')).toBe(true);
+  });
+
   it('a tap flips; a vertical drag does not', async () => {
     const { q, settle, fixture } = await setup();
     const card = q('budget-card')!;

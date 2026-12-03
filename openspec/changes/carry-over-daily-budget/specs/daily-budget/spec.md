@@ -3,20 +3,20 @@
 ## ADDED Requirements
 
 ### Requirement: Budget period
-The budget SHALL run in periods. A period SHALL start on the budget reset day of a month and end on the day before the next reset day. A reset day past the end of a short month SHALL fall on that month's last day. Without a chosen reset day it SHALL be 1.
+The budget SHALL run in periods from payday to payday. A period SHALL start on the payday of a month and end on the day before the next payday. A payday past the end of a short month SHALL fall on that month's last day.
 
 #### Scenario: Default period is the calendar month
-- **GIVEN** the reset day is 1
+- **GIVEN** the payday is 1
 - **WHEN** today is 2026-11-24
 - **THEN** the period is 2026-11-01 to 2026-11-30
 
 #### Scenario: Period across two months
-- **GIVEN** the reset day is 25
+- **GIVEN** the payday is 25
 - **WHEN** today is 2026-12-03
 - **THEN** the period is 2026-11-25 to 2026-12-24
 
 #### Scenario: Reset day in a short month
-- **GIVEN** the reset day is 31
+- **GIVEN** the payday is 31
 - **WHEN** today is 2027-02-28
 - **THEN** a new period starts that day
 
@@ -43,7 +43,7 @@ Today's available amount SHALL be the sum of the daily limits from the period st
 - **AND** tomorrow's available amount is −200,00 ₴
 
 #### Scenario: New period starts clean
-- **GIVEN** the reset day is 1 and the last day of November ended at −300,00 ₴
+- **GIVEN** the payday is 1 and the last day of November ended at −300,00 ₴
 - **WHEN** it becomes 1 December
 - **THEN** today's available amount is that day's daily limit, with nothing carried over
 

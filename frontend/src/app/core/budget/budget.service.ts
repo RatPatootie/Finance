@@ -60,7 +60,7 @@ export class BudgetService {
     ),
   );
 
-  readonly resetDay = computed(() => this.settingsRepo.settings()?.budgetResetDay ?? 1);
+  private readonly resetDay = computed(() => this.settingsRepo.settings()?.payday ?? 1);
   private readonly periodFrom = computed(() => periodStart(this.today(), this.resetDay()));
 
   private readonly periodRecords: Signal<Expense[] | undefined> = toSignal(
@@ -93,21 +93,10 @@ export class BudgetService {
 
   readonly hasDailyShare = computed(() => this.settingsRepo.settings()?.dailySharePercent !== undefined);
 
-  private readonly payFrom = computed(() => periodStart(this.today(), this.settingsRepo.settings()?.payday ?? 1));
-
-  private readonly payRecords: Signal<Expense[] | undefined> = toSignal(
-    toObservable(computed(() => `${this.payFrom()}|${this.today()}`)).pipe(
-      switchMap((range) => {
-        const [from, to] = range.split('|');
-        return this.expenses.between$(from, to);
-      }),
-    ),
-  );
-
   readonly paySummary: Signal<(PaySummary & { frozen: number }) | undefined> = computed(() => {
     const settings = this.settingsRepo.settings();
     const frozen = this.frozen();
-    const records = this.payRecords();
+    const records = this.periodRecords();
     if (!settings || !frozen || !records) return undefined;
     return { ...paySummary(settings, records, this.today(), this.ignoredIds()), frozen: frozen.total };
   });
