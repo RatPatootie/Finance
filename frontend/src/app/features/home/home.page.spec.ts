@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { provideRouter, Router } from '@angular/router';
-import { Subject } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { CategoryRepository } from '../../core/db/category.repository';
 import { ExpenseRepository } from '../../core/db/expense.repository';
 import { FinanceDb } from '../../core/db/finance-db';
@@ -143,6 +144,45 @@ describe('HomePage', () => {
     );
   });
 
+  describe('month calendar', () => {
+    const weekLabel = (el: HTMLElement) => el.querySelector('app-week-strip [data-testid="week-label"]')?.textContent?.trim();
+    const heading = (el: HTMLElement) => el.querySelector('app-today-list.today h2')?.textContent?.trim();
+    const stubSheet = (result: string | undefined) =>
+      vi.spyOn(TestBed.inject(MatBottomSheet), 'open').mockReturnValue({ afterDismissed: () => of(result) } as never);
+
+    it('opens on the chosen day’s month; a pick from another week chooses it and moves the strip', async () => {
+      const { el, settle } = await setup();
+      await settle(() => weekLabel(el) === '23–29 Nov');
+      const open = stubSheet('2026-11-12');
+      el.querySelector<HTMLButtonElement>('app-week-strip [data-testid="week-label"]')!.click();
+      await settle(() => heading(el) === 'Thu 12 Nov' && weekLabel(el) === '9–15 Nov');
+      expect(open.mock.calls[0][1]).toMatchObject({ data: { chosen: '2026-11-23' } });
+    });
+
+    it('a pick of the chosen day still brings the strip back to its week', async () => {
+      const { el, settle } = await setup();
+      await settle(() => weekLabel(el) === '23–29 Nov');
+      el.querySelector<HTMLButtonElement>('app-week-strip [data-testid="prev-week"]')!.click();
+      await settle(() => weekLabel(el) === '16–22 Nov');
+      stubSheet('2026-11-23');
+      el.querySelector<HTMLButtonElement>('app-week-strip [data-testid="week-label"]')!.click();
+      await settle(() => weekLabel(el) === '23–29 Nov');
+      expect(heading(el)).toBe('Today');
+    });
+
+    it('closing without a pick changes nothing', async () => {
+      const { el, settle } = await setup();
+      await settle(() => weekLabel(el) === '23–29 Nov');
+      stubSheet(undefined);
+      el.querySelector<HTMLButtonElement>('app-week-strip [data-testid="week-label"]')!.click();
+      await new Promise((r) => setTimeout(r, 50));
+      await settle(() => true);
+      expect(heading(el)).toBe('Today');
+      expect(weekLabel(el)).toBe('23–29 Nov');
+      expect(TestBed.inject(ChosenDay).picked()).toBeNull();
+    });
+  });
+
   it('the add button opens the entry screen', async () => {
     const { el, fixture } = await setup();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -213,6 +253,13 @@ describe('HomePage', () => {
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
       el.querySelector<HTMLButtonElement>('[data-testid="open-settings"]')!.click();
       expect(navigate).toHaveBeenCalledWith('/settings');
+    });
+
+    it('the statistics icon opens Statistics', async () => {
+      const { el } = await setup();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      el.querySelector<HTMLButtonElement>('[data-testid="open-stats"]')!.click();
+      expect(navigate).toHaveBeenCalledWith('/stats');
     });
 
     const withShare = async () => {

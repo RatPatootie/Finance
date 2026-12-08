@@ -1,0 +1,75 @@
+<section class="month" aria-labelledby="month-title">
+  <header class="head">
+    <button
+      type="button"
+      class="arrow"
+      data-testid="prev-month"
+      aria-label="Previous month"
+      (click)="previous()"
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
+      </svg>
+    </button>
+    <h2 id="month-title" data-testid="month-title" aria-live="polite">{{ title() }}</h2>
+    <button
+      type="button"
+      class="arrow"
+      data-testid="next-month"
+      aria-label="Next month"
+      [disabled]="isCurrentMonth()"
+      (click)="next()"
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path fill="currentColor" d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z" />
+      </svg>
+    </button>
+  </header>
+
+  <div class="weekdays" aria-hidden="true">
+    @for (w of weekdays; track $index) {
+      <span>{{ w }}</span>
+    }
+  </div>
+
+  <div
+    class="frame"
+    data-testid="month-swipe"
+    appSwipe
+    (swipeMove)="onDrag($event)"
+    (swipeCancel)="drag.set(0)"
+    (swipe)="$event === 'left' ? next() : previous()"
+  >
+    @for (m of [month()]; track m) {
+      <div
+        class="grid"
+        [class.from-left]="enterFrom() === 'left'"
+        [class.from-right]="enterFrom() === 'right'"
+        [class.dragging]="drag() !== 0"
+        [style.translate]="drag() ? drag() + 'px 0' : null"
+      >
+        @for (b of blanks(); track $index) {
+          <span></span>
+        }
+        @for (d of cells(); track d.key) {
+          <button
+            type="button"
+            data-testid="month-day"
+            [attr.data-day]="d.key"
+            [attr.data-state]="d.state"
+            [class]="'day state-' + d.state"
+            [class.today]="d.isToday"
+            [class.selected]="d.key === chosen"
+            [class.future]="d.isFuture"
+            [attr.aria-label]="d.label"
+            [attr.aria-pressed]="d.key === chosen"
+            [attr.aria-disabled]="d.isFuture || null"
+            (click)="pick(d)"
+          >
+            {{ d.dayOfMonth }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+</section>

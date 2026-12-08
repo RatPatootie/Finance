@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { switchMap } from 'rxjs';
-import { dayState, DayState } from '../../../core/budget/budget';
+import { DayState } from '../../../core/budget/budget';
 import { BudgetService } from '../../../core/budget/budget.service';
 import { addDays, DateKey } from '../../../core/date/kyiv-date';
 import { TodayService } from '../../../core/date/today.service';
@@ -9,6 +9,7 @@ import { formatLongDay, formatWeekLabel, startOfWeek, weekDays, weeksBetween } f
 import { ExpenseRepository } from '../../../core/db/expense.repository';
 import { Swipe } from '../../../core/ui/swipe';
 import { Expense } from '../../../core/db/models';
+import { DAY_STATE_TEXT, dayStates } from '../day-states';
 
 interface DaySquare {
   key: DateKey;
@@ -21,12 +22,6 @@ interface DaySquare {
 }
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const STATE_TEXT: Record<DayState, string> = {
-  none: 'no spending',
-  ok: 'within the limit',
-  over: 'over the limit',
-  unknown: 'spending, no limit set',
-};
 
 @Component({
   selector: 'app-week-strip',
@@ -42,9 +37,14 @@ export class WeekStrip {
 
   readonly selected = input.required<DateKey>();
   readonly selectedChange = output<DateKey>();
+  readonly reveal = input(0);
+  readonly openMonth = output<void>();
 
   private readonly currentMonday = computed(() => startOfWeek(this.today()));
-  private readonly offset = linkedSignal(() => weeksBetween(this.currentMonday(), startOfWeek(this.selected())));
+  private readonly offset = linkedSignal({
+    source: () => ({ day: this.selected(), reveal: this.reveal() }),
+    computation: ({ day }) => weeksBetween(this.currentMonday(), startOfWeek(day)),
+  });
   protected readonly monday = computed(() => addDays(this.currentMonday(), this.offset() * 7));
   protected readonly label = computed(() => formatWeekLabel(this.monday()));
   protected readonly isCurrentWeek = computed(() => this.offset() >= 0);
@@ -67,10 +67,11 @@ export class WeekStrip {
     const monday = this.monday();
     const lastShown = addDays(monday, 6) < today ? addDays(monday, 6) : today;
     const figures = monday <= today ? this.budget.figures(this.records(), monday, lastShown) : null;
-    return weekDays(monday).map((key, i) => {
+    const keys = weekDays(monday);
+    const states = dayStates(keys, this.records(), figures, ids, today);
+    return keys.map((key, i) => {
       const isFuture = key > today;
-      const dayRecords = this.records().filter((e) => e.date === key);
-      const state = isFuture ? 'none' : dayState(dayRecords, figures?.get(key), ids);
+      const state = states.get(key)!;
       return {
         key,
         letter: LETTERS[i],
@@ -78,7 +79,7 @@ export class WeekStrip {
         state,
         isToday: key === today,
         isFuture,
-        label: `${formatLongDay(key)}, ${isFuture ? 'upcoming' : STATE_TEXT[state]}`,
+        label: `${formatLongDay(key)}, ${isFuture ? 'upcoming' : DAY_STATE_TEXT[state]}`,
       };
     });
   });

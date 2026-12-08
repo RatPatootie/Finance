@@ -7,7 +7,7 @@ Tells the user how much money they have and how much they can still spend today 
 ## Requirements
 
 ### Requirement: Current balance
-The current balance SHALL be the balance the user last saved, plus the monthly income for each payday after the day it was saved up to and including today, minus every counted expense. Records in Frozen categories (freezes and returns) SHALL NOT be expenses: they set money aside but never change the balance. An expense SHALL be counted when it is not deleted and its spending day is after the day the balance was saved, or is that same day and it was recorded after the balance was saved. The balance MAY be negative.
+The current balance SHALL be the last saved balance, plus the monthly income for each payday after the day it was saved up to and including today, minus every counted expense. An expense SHALL be counted when it is not deleted and dated after the balance day, or dated that day and recorded after the balance was saved. Records in Frozen categories (freezes and returns) SHALL NOT be expenses and never change the balance. The balance MAY be negative.
 
 #### Scenario: Expenses after setting the balance are subtracted
 - **GIVEN** the balance was saved as 12 000,00 ₴ on 2026-11-24 at 09:00 Kyiv
@@ -57,15 +57,15 @@ The current balance SHALL be the balance the user last saved, plus the monthly i
 - **THEN** the balance is still 12 000,00 ₴
 
 ### Requirement: Left for today
-"Left for today" SHALL be the daily limit minus today's spending. Today's spending SHALL be every non-deleted expense dated today outside Frozen categories, whenever the balance was set. It SHALL be negative when the user spent more than the limit.
+"Left for today" SHALL be today's available amount minus today's budget spending. On the first day of a period the available amount is just that day's limit. It SHALL be negative when more was spent than was available.
 
 #### Scenario: Within the limit
-- **GIVEN** the daily limit is 400,00 ₴
+- **GIVEN** it is the first day of the period and the daily limit is 400,00 ₴
 - **WHEN** the user spends 150,00 ₴ today
 - **THEN** left for today is 250,00 ₴
 
 #### Scenario: Over the limit
-- **GIVEN** the daily limit is 400,00 ₴
+- **GIVEN** it is the first day of the period and the daily limit is 400,00 ₴
 - **WHEN** the user spends 520,00 ₴ today
 - **THEN** left for today is −120,00 ₴
 
@@ -79,25 +79,25 @@ The current balance SHALL be the balance the user last saved, plus the monthly i
 - **THEN** left for today does not change
 
 ### Requirement: Spending status
-The status SHALL be red when the daily limit is 0 or left for today is below zero. Otherwise it SHALL be yellow when today's spending is at least 80 % of the daily limit, and green below that.
+The status SHALL be red when today's available amount is 0 or less, or left for today is below zero. Otherwise it SHALL be yellow when today's budget spending is at least 80 % of the available amount, and green below that.
 
 #### Scenario: Green below 80 %
-- **GIVEN** the daily limit is 1 000,00 ₴
+- **GIVEN** today's available amount is 1 000,00 ₴
 - **WHEN** today's spending is 799,99 ₴
 - **THEN** the status is green
 
 #### Scenario: Yellow from 80 % up to the limit
-- **GIVEN** the daily limit is 1 000,00 ₴
+- **GIVEN** today's available amount is 1 000,00 ₴
 - **WHEN** today's spending is 800,00 ₴ or 1 000,00 ₴
 - **THEN** the status is yellow
 
 #### Scenario: Red over the limit
-- **GIVEN** the daily limit is 1 000,00 ₴
+- **GIVEN** today's available amount is 1 000,00 ₴
 - **WHEN** today's spending is 1 000,01 ₴
 - **THEN** the status is red
 
 #### Scenario: Red with no free money
-- **GIVEN** the daily limit is 0,00 ₴
+- **GIVEN** today's available amount is 0,00 ₴ or below because of earlier overspending
 - **WHEN** today's spending is 0,00 ₴
 - **THEN** the status is red
 
@@ -138,3 +138,53 @@ The daily limit SHALL be the monthly income times the daily share x % divided by
 - **GIVEN** the monthly income is 0 and the daily share is 40 %
 - **WHEN** the daily limit is worked out
 - **THEN** it is 0,00 ₴
+
+### Requirement: Budget period
+The budget SHALL run in periods from payday to payday. A period SHALL start on the payday of a month and end on the day before the next payday. A payday past the end of a short month SHALL fall on that month's last day.
+
+#### Scenario: Default period is the calendar month
+- **GIVEN** the payday is 1
+- **WHEN** today is 2026-11-24
+- **THEN** the period is 2026-11-01 to 2026-11-30
+
+#### Scenario: Period across two months
+- **GIVEN** the payday is 25
+- **WHEN** today is 2026-12-03
+- **THEN** the period is 2026-11-25 to 2026-12-24
+
+#### Scenario: Reset day in a short month
+- **GIVEN** the payday is 31
+- **WHEN** today is 2027-02-28
+- **THEN** a new period starts that day
+
+### Requirement: Budget spending
+Budget spending SHALL be every non-deleted expense outside Frozen categories whose category counts in the daily budget. Expenses in categories that don't count SHALL still reduce the balance.
+
+#### Scenario: Category left out of the daily budget
+- **GIVEN** "Rent" does not count in the daily budget
+- **WHEN** the user saves 8 000,00 ₴ in "Rent" today
+- **THEN** the balance drops by 8 000,00 ₴ and left for today does not change
+
+### Requirement: Carry-over within the period
+Today's available amount SHALL be the sum of the daily limits from the period start through today, minus the budget spending in the period before today. Unspent money and overspending SHALL both carry forward, and SHALL start again on the next period's first day.
+
+#### Scenario: Savings carry forward
+- **GIVEN** the daily limit is 400,00 ₴, the period started yesterday and 100,00 ₴ was spent yesterday
+- **WHEN** today starts
+- **THEN** today's available amount is 700,00 ₴
+
+#### Scenario: A big expense makes tomorrow negative
+- **GIVEN** the daily limit is 400,00 ₴ and the period started today
+- **WHEN** the user spends 1 000,00 ₴ today
+- **THEN** left for today is −600,00 ₴
+- **AND** tomorrow's available amount is −200,00 ₴
+
+#### Scenario: New period starts clean
+- **GIVEN** the payday is 1 and the last day of November ended at −300,00 ₴
+- **WHEN** it becomes 1 December
+- **THEN** today's available amount is that day's daily limit, with nothing carried over
+
+#### Scenario: Left at the end of a past day
+- **GIVEN** the daily limit is 400,00 ₴, the period started on Monday, 300,00 ₴ was spent on Monday and 600,00 ₴ on Tuesday
+- **WHEN** the end-of-day amount for Tuesday is worked out
+- **THEN** it is −100,00 ₴

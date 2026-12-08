@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+
+.donut {
+  display: block;
+  width: 180px;
+  height: 180px;
+  margin: 0 auto;
+  rotate: -90deg;
+}
+
+circle {
+  fill: none;
+  stroke-width: 16;
+}
+
+.track {
+  stroke: var(--mat-sys-surface-container-highest);
+}
+
+@for $i from 0 through 6 {
+  .c#{$i} {
+    stroke: var(--app-chart-#{$i});
+  }
+}
+
+.total {
+  rotate: 90deg;
+  transform-origin: 60px 60px;
+  fill: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}

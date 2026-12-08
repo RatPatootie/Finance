@@ -2,7 +2,18 @@
   <header class="top">
     <button
       type="button"
-      class="gear"
+      class="icon-btn"
+      data-testid="open-stats"
+      aria-label="Statistics"
+      (click)="openStats()"
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path fill="currentColor" d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="icon-btn"
       data-testid="open-settings"
       aria-label="Settings"
       (click)="openSettings()"
@@ -45,7 +56,13 @@
     </button>
   </div>
 
-  <app-week-strip class="week" [selected]="day()" (selectedChange)="pickDay($event)" />
+  <app-week-strip
+    class="week"
+    [selected]="day()"
+    [reveal]="weekReveal()"
+    (selectedChange)="pickDay($event)"
+    (openMonth)="openMonth()"
+  />
 
   <app-today-list
     class="today"

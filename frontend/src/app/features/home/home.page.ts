@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { Router } from '@angular/router';
@@ -14,6 +14,7 @@ import { Toast } from '../../core/ui/toast';
 import type { EditExpenseSheet, EditResult } from '../expense-entry/edit-expense.sheet';
 import { TodayList } from '../expense-entry/today-list';
 import { ChosenDay } from './chosen-day';
+import type { MonthSheet, MonthSheetData } from './month-sheet/month-sheet';
 import { BudgetCard } from './budget-card/budget-card';
 import { WeekStrip } from './week-strip/week-strip';
 
@@ -66,13 +67,31 @@ export class HomePage {
     return this.budgetService.figures(this.pastDayRecords(), this.day(), this.day())?.get(this.day())?.endLeft ?? null;
   });
 
+  protected readonly weekReveal = signal(0);
+
   protected pickDay(day: DateKey): void {
     this.picked.set(day === this.today() ? null : day);
+  }
+
+  async openMonth(): Promise<void> {
+    const { MonthSheet } = await import('./month-sheet/month-sheet');
+    const ref = this.bottomSheet.open<MonthSheet, MonthSheetData, DateKey>(MonthSheet, {
+      data: { chosen: this.day() },
+      ariaLabel: 'Month calendar',
+    });
+    const day = await firstValueFrom(ref.afterDismissed());
+    if (!day) return;
+    this.pickDay(day);
+    this.weekReveal.update((n) => n + 1);
   }
 
   protected add(): void {
     const day = this.picked();
     void this.router.navigateByUrl(day ? `/add?date=${day}` : '/add');
+  }
+
+  protected openStats(): void {
+    void this.router.navigateByUrl('/stats');
   }
 
   protected openSettings(): void {

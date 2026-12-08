@@ -1,0 +1,156 @@
+:host {
+  display: block;
+  padding: 4px 4px calc(12px + env(safe-area-inset-bottom));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  h2 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+}
+
+.arrow {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 24px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active:not(:disabled) {
+    background: var(--mat-sys-surface-container-highest);
+  }
+
+  &:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+}
+
+.weekdays,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.weekdays {
+  margin: 4px 0 6px;
+  text-align: center;
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.frame {
+  padding: 4px;
+  margin: -4px;
+  overflow: hidden;
+}
+
+.grid {
+  transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  &.dragging {
+    transition: none;
+  }
+
+  &.from-right {
+    animation: enter-from-right 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  &.from-left {
+    animation: enter-from-left 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes enter-from-right {
+  from {
+    transform: translateX(40%);
+    opacity: 0;
+  }
+}
+
+@keyframes enter-from-left {
+  from {
+    transform: translateX(-40%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid {
+    translate: none !important;
+
+    &.from-right,
+    &.from-left {
+      animation-name: fade-in;
+      animation-duration: 200ms;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+.day {
+  aspect-ratio: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 12px;
+  padding: 0;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-title-small);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 80ms ease-out;
+
+  &:active:not(.future) {
+    transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.state-ok {
+  background: color-mix(in srgb, var(--app-status-green) 26%, var(--mat-sys-surface));
+}
+
+.state-over {
+  background: color-mix(in srgb, var(--app-status-red) 26%, var(--mat-sys-surface));
+}
+
+.state-unknown {
+  background: var(--mat-sys-surface-container-highest);
+}
+
+.today {
+  box-shadow: inset 0 0 0 2px var(--mat-sys-primary);
+}
+
+.selected {
+  outline: 2px solid var(--mat-sys-on-surface);
+  outline-offset: 1px;
+}
+
+.future {
+  opacity: 0.4;
+  cursor: default;
+}

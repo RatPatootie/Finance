@@ -29,23 +29,24 @@ The previous-week arrow SHALL show the week before. The next-week arrow SHALL sh
 - **THEN** the label reads "26 Oct – 1 Nov"
 
 ### Requirement: Day colours
-Each square SHALL be coloured by its day:
-- plain when the day has no spending;
-- green when spending is within that day's limit;
-- red when spending is over that day's limit;
+Each day up to today SHALL be judged on its own, without carry-over:
+- green when that day's budget spending is at most that day's daily limit, including a day with no spending;
+- red when it is above the daily limit;
+- plain when no daily share is set and the day has no spending;
 - neutral when it has spending but no daily share is set.
 
 Frozen records SHALL NOT count as spending here. Today SHALL have a ring. Days after today SHALL be dimmed and SHALL NOT be selectable.
 
 #### Scenario: Within and over the limit
 - **GIVEN** the daily limit is 500,00 ₴
-- **AND** 200,00 ₴ was spent on Monday and 620,00 ₴ on Tuesday
+- **AND** 900,00 ₴ was spent on Monday and 200,00 ₴ on Tuesday
 - **WHEN** the strip is shown
-- **THEN** Monday is green and Tuesday is red
+- **THEN** Monday is red and Tuesday is green, although Tuesday ended below zero after carry-over
 
 #### Scenario: No records
+- **GIVEN** the daily share is set
 - **WHEN** a past day has no records
-- **THEN** its square is plain
+- **THEN** its square is green
 
 #### Scenario: No daily share
 - **GIVEN** no daily share is set and an expense is dated 2026-11-20
@@ -55,7 +56,7 @@ Frozen records SHALL NOT count as spending here. Today SHALL have a ring. Days a
 #### Scenario: Before the balance was set
 - **GIVEN** the daily share is set, the balance was saved on 2026-11-24, and an expense within the limit is dated 2026-11-20
 - **WHEN** the week of 16–22 Nov is shown
-- **THEN** 20 Nov is green, because the limit no longer depends on the balance
+- **THEN** 20 Nov is green, because the budget does not depend on the balance
 
 #### Scenario: Future days
 - **GIVEN** today is Tuesday 2026-11-24
@@ -97,3 +98,35 @@ The home screen's day list, below the week strip, SHALL show the chosen day. It 
 - **GIVEN** Sunday 22 Nov is chosen
 - **WHEN** the user taps today in the strip
 - **THEN** the list is headed "Today" and the add button opens the entry screen on today
+
+### Requirement: A past day shows what was left
+When a past day is chosen, the day list SHALL show, next to that day's total, how much of the budget was left at the end of the day ("X ₴ left"), or by how much it was over ("X ₴ over"), in the status colour.
+
+#### Scenario: Past day shows what was left
+- **GIVEN** the daily limit is 400,00 ₴, Sunday 22 Nov is the period's first day and 150,00 ₴ was spent that day
+- **WHEN** the user chooses Sunday 22 Nov
+- **THEN** the list shows the total 150,00 ₴ and "250,00 ₴ left"
+
+#### Scenario: Past day ended over
+- **GIVEN** the daily limit is 400,00 ₴, Sunday 22 Nov is the period's first day and 520,00 ₴ was spent that day
+- **WHEN** the user chooses Sunday 22 Nov
+- **THEN** the list shows "120,00 ₴ over" in red
+
+### Requirement: Swipe the week strip
+The week strip SHALL sit on its own panel. Swiping it to the left SHALL show the next week, but not beyond the current week. Swiping it to the right SHALL show the previous week. The days SHALL follow the finger while dragging, and the new week SHALL slide in from the side it comes from (a fade with reduced motion). The chosen day SHALL stay chosen. A mostly vertical gesture SHALL scroll the page instead.
+
+#### Scenario: Swipe back and forward
+- **GIVEN** the strip shows 23–29 Nov, the current week
+- **WHEN** the user swipes right
+- **THEN** it shows 16–22 Nov
+- **AND WHEN** the user swipes left
+- **THEN** it shows 23–29 Nov
+
+#### Scenario: No swiping into the future
+- **GIVEN** the strip shows the current week
+- **WHEN** the user swipes left
+- **THEN** it still shows the current week, after only a small resisting movement
+
+#### Scenario: The new week slides in
+- **WHEN** the user goes to the previous week by a swipe or the arrow
+- **THEN** the new days slide in from the left
