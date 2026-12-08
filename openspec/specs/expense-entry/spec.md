@@ -48,7 +48,7 @@ The entry screen SHALL provide an on-screen keypad with digits 0–9, a decimal 
 - **THEN** the amount still shows "9999999" (the maximum is 9 999 999.99 UAH)
 
 ### Requirement: Home screen with an add button
-The app SHALL open on a home screen whose main figure is the current balance, with a short "left today" line smaller underneath in its status colour (green, yellow or red). When left for today is negative it SHALL read as the amount "over today". Before any balance is set, the home screen SHALL show a prompt to set the balance instead; before a daily share is set, it SHALL show a prompt to set the share instead of the "left today" line. Both prompts SHALL open Settings. Below the balance SHALL come a small add button, then the week strip, then the chosen day's list. The add button SHALL open the entry screen, which SHALL have a close control that returns home without saving. The list SHALL show only the 3 newest records, with the day total and a control to show the rest.
+The app SHALL open on a home screen with the current balance as the main figure and a smaller "left today" line in its status colour, read as "over today" when negative. Without a balance it SHALL show a set-balance prompt instead, and without a daily share a share prompt instead of that line; both SHALL open Settings. Below SHALL come an add button, the week strip and the chosen day's list (3 newest records, the day total, a control for the rest). The add button SHALL open the entry screen.
 
 #### Scenario: Open the entry screen
 - **GIVEN** the home screen is shown
@@ -268,15 +268,15 @@ Saving, listing, editing and deleting SHALL work with no network connection. Dat
 - **THEN** an error message is shown and the typed amount is kept so the user can try again
 
 ### Requirement: Today's budget bar
-When a daily limit is set, the home screen SHALL show under the "left today" line a thin bar of how much of today's limit is used, with no visible text; screen readers SHALL hear the spent amount and the limit. The bar SHALL fill in proportion to today's spending, capped at full, in the status colour (so it is full and red once the limit is exceeded or when the limit is 0). Without a daily limit there SHALL be no bar.
+When a daily limit is set, the home screen SHALL show under the "left today" line a thin bar of how much of today's available amount is used, with no visible text; screen readers SHALL hear the spent amount and the available amount. The bar SHALL fill in proportion to today's budget spending, capped at full, in the status colour (so it is full and red once the available amount is exceeded or when it is 0 or less). Without a daily limit there SHALL be no bar.
 
 #### Scenario: Part of the limit used
-- **GIVEN** the daily limit is 400,00 ₴ and 150,00 ₴ was spent today
+- **GIVEN** today's available amount is 400,00 ₴ and 150,00 ₴ was spent today
 - **WHEN** the home screen is shown
 - **THEN** the bar is 37,5 % full and green, with no text beside it
 
 #### Scenario: Over the limit
-- **GIVEN** the daily limit is 400,00 ₴ and 520,00 ₴ was spent today
+- **GIVEN** today's available amount is 400,00 ₴ and 520,00 ₴ was spent today
 - **WHEN** the home screen is shown
 - **THEN** the bar is full and red
 
@@ -284,3 +284,24 @@ When a daily limit is set, the home screen SHALL show under the "left today" lin
 - **GIVEN** no daily share is set
 - **WHEN** the home screen is shown
 - **THEN** no bar is shown
+
+#### Scenario: Carried-over money widens the bar's range
+- **GIVEN** the daily limit is 400,00 ₴ and 200,00 ₴ was carried over from yesterday
+- **WHEN** 300,00 ₴ is spent today
+- **THEN** the bar is 50 % full
+
+### Requirement: Swipe a row to delete
+Swiping a row in the day list from right to left past a third of its width SHALL delete it in the same way as the trash button, with Undo. While swiping, the row SHALL follow the finger and show a red delete area behind it. Below the threshold it SHALL slide back and nothing SHALL be deleted. A mostly vertical gesture SHALL scroll the list instead.
+
+#### Scenario: Swipe far enough
+- **GIVEN** the day list shows an expense of 40,00 ₴
+- **WHEN** the user swipes it from right to left past a third of its width
+- **THEN** it is deleted and an Undo action is offered
+
+#### Scenario: Short swipe
+- **WHEN** the user swipes a row left by less than a third of its width and lets go
+- **THEN** the row slides back and nothing is deleted
+
+#### Scenario: Left to right does nothing
+- **WHEN** the user swipes a row from left to right
+- **THEN** the row slides back and nothing is deleted
