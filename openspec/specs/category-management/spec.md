@@ -7,12 +7,12 @@ Lets the user shape their own list of categories in Settings, adding, renaming a
 ## Requirements
 
 ### Requirement: Categories section in Settings
-Settings SHALL list every category that is not deleted, in sort order, each with its name and its type (Normal or Frozen), and SHALL offer controls to add, rename and remove categories.
+The Categories page of Settings SHALL list every category that is not deleted, in sort order, each with its icon, its name and its type (Normal or Frozen), and SHALL offer controls to add, rename and remove categories.
 
 #### Scenario: Defaults are listed
 - **GIVEN** only the five default categories exist
-- **WHEN** the user opens Settings
-- **THEN** the Categories section lists Food, Transport, Health, Shopping and Fun, each marked Normal
+- **WHEN** the user opens the Categories page in Settings
+- **THEN** it lists Food, Transport, Health, Shopping and Fun, each marked Normal
 
 ### Requirement: Adding a category
 The user SHALL add a category by entering a name and choosing its type, Normal or Frozen. The new category SHALL be placed after all existing ones and SHALL appear on the entry screen.
@@ -115,3 +115,25 @@ Each Normal category SHALL have a "Counts in daily budget" switch in its sheet i
 #### Scenario: Frozen categories have no switch
 - **WHEN** the user opens a Frozen category in Settings
 - **THEN** no "Counts in daily budget" switch is shown
+
+### Requirement: Choosing a category icon
+The category sheet SHALL offer a fixed set of emoji icons and a "No icon" choice, both when adding and when editing. Saving SHALL store the chosen icon, or none, and SHALL give the category a new updated-at timestamp. Cancelling SHALL change nothing.
+
+#### Scenario: Pick an icon for a new category
+- **WHEN** the user adds "Coffee", picks ☕ and saves
+- **THEN** "Coffee" is stored with the icon ☕ and its tile shows ☕
+
+#### Scenario: Give an old category an icon
+- **GIVEN** "Taxi" has no icon
+- **WHEN** the user opens "Taxi", picks 🚕 and saves
+- **THEN** "Taxi" has the icon 🚕 and its name, type and expenses are unchanged
+
+#### Scenario: Remove an icon
+- **GIVEN** "Coffee" has the icon ☕
+- **WHEN** the user picks "No icon" and saves
+- **THEN** "Coffee" has no icon and its tile shows "C"
+
+#### Scenario: Cancel keeps the icon
+- **GIVEN** "Coffee" has the icon ☕
+- **WHEN** the user picks 🍰 and cancels
+- **THEN** "Coffee" still has the icon ☕

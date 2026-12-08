@@ -7,7 +7,7 @@ Keeps the finance data private on a shared or lost phone with a device lock (PIN
 ## Requirements
 
 ### Requirement: Turning the lock on
-Settings SHALL have an "App lock" section, off by default. Turning it on SHALL require a PIN of 4 to 6 digits, typed twice on the keypad. Setup SHALL warn that a forgotten PIN without Face ID cannot be reset.
+The Security page of Settings SHALL have an "App lock" row, off by default. Turning it on SHALL require a PIN of 4 to 6 digits, typed twice on the keypad. Setup SHALL warn that a forgotten PIN without Face ID cannot be reset.
 
 #### Scenario: Set a PIN
 - **GIVEN** the lock is off
