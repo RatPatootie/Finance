@@ -29,7 +29,7 @@ The frozen total of a category SHALL be its freezes minus its returns, ignoring 
 - **THEN** "Vacation" holds 0,00 ₴
 
 ### Requirement: Returning frozen money to the balance
-Settings SHALL show each Frozen category with its frozen total and a Return action. Return SHALL take an amount on the keypad, from more than 0 up to the category's frozen total, and SHALL record it as a return dated today. A larger amount SHALL show an error and SHALL NOT be saved.
+The Frozen money page of Settings SHALL show each Frozen category with its frozen total and a Return action. Return SHALL take an amount on the keypad, from more than 0 up to the category's frozen total, and SHALL record it as a return dated today. A larger amount SHALL show an error and SHALL NOT be saved.
 
 #### Scenario: Return part of the money
 - **GIVEN** "Vacation" holds 2 000,00 ₴
