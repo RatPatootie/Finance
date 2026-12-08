@@ -1,0 +1,34 @@
+<app-settings-header title="Budget" />
+
+<main class="page">
+  <ul class="list">
+    <li>
+      <button type="button" class="row" data-testid="row-balance" (click)="editBalance()">
+        <span class="name">Balance</span>
+        <span class="value" [class.unset]="balance() === null">{{ balanceText() }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="row" data-testid="row-income" (click)="editIncome()">
+        <span class="name">Monthly income</span>
+        <span class="value">{{ money(settings()?.monthlyIncomeKopecks ?? 0) }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="row" data-testid="row-payday" (click)="editPayday()">
+        <span class="name">Payday</span>
+        <span class="value">Day {{ settings()?.payday ?? 1 }}</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="row" data-testid="row-share" (click)="editShare()">
+        <span class="name">Daily share of income</span>
+        <span class="value" [class.unset]="share() === null">{{ share() === null ? 'Not set' : share() + ' %' }}</span>
+      </button>
+    </li>
+  </ul>
+  <p class="note">
+    Enter the money you have now. New expenses are taken off it and your income is added on payday. If it drifts from
+    your bank, enter the right amount again.
+  </p>
+</main>

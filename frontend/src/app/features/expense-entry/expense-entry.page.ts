@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom, switchMap } from 'rxjs';
 import { CategoryRepository } from '../../core/db/category.repository';
 import { ExpenseRepository } from '../../core/db/expense.repository';
 import { categoryType } from '../../core/db/models';
@@ -8,8 +11,10 @@ import { TodayService } from '../../core/date/today.service';
 import { applyKey, KeypadKey } from '../../core/money/keypad';
 import { formatUah, toKopecks } from '../../core/money/money';
 import { Toast } from '../../core/ui/toast';
+import { AllCategoriesData, AllCategoriesSheet } from './all-categories.sheet';
 import { AmountDisplay } from './amount-display';
 import { CategoryGrid } from './category-grid';
+import { pickTiles, usageWindowStart } from './category-tiles';
 import { DateChip } from './date-chip';
 import { Keypad } from './keypad';
 
@@ -26,9 +31,15 @@ export class ExpenseEntryPage {
   private readonly todayService = inject(TodayService);
   private readonly router = inject(Router);
   private readonly toast = inject(Toast);
+  private readonly sheet = inject(MatBottomSheet);
 
   protected readonly today = this.todayService.today;
   protected readonly categories = this.categoryRepo.forEntry;
+  private readonly recent = toSignal(
+    toObservable(this.today).pipe(switchMap((today) => this.expenses.since$(usageWindowStart(today)))),
+    { initialValue: [] },
+  );
+  protected readonly tiles = computed(() => pickTiles(this.categories(), this.recent(), this.today()));
 
   protected readonly amount = signal('');
   protected readonly pickedDate = signal<DateKey | null>(this.dateFromLink());
@@ -53,6 +64,15 @@ export class ExpenseEntryPage {
 
   protected close(): void {
     void this.router.navigateByUrl('/');
+  }
+
+  protected async openAll(): Promise<void> {
+    const ref = this.sheet.open<AllCategoriesSheet, AllCategoriesData, string>(AllCategoriesSheet, {
+      data: { categories: this.categories, active: this.canSave() },
+      ariaLabel: 'All categories',
+    });
+    const id = await firstValueFrom(ref.afterDismissed());
+    if (id) await this.onCategory(id);
   }
 
   async onCategory(categoryId: string): Promise<void> {

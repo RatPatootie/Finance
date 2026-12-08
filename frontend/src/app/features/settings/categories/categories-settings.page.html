@@ -1,0 +1,25 @@
+<app-settings-header title="Categories" />
+
+<main class="page">
+  <ul class="list" data-testid="category-list">
+    @for (c of categories(); track c.id) {
+      <li>
+        <button type="button" class="row" data-testid="category-row" (click)="editCategory(c)">
+          <span class="start">
+            <span class="badge" [class.letter]="!hasIcon(c)" aria-hidden="true">{{ badge(c) }}</span>
+            <span class="name">{{ c.name }}</span>
+          </span>
+          <span class="tag" [class.frozen]="isFrozen(c)">{{ isFrozen(c) ? 'Frozen' : 'Normal' }}</span>
+        </button>
+      </li>
+    }
+    <li>
+      <button type="button" class="row add" data-testid="add-category" (click)="addCategory()">
+        <span class="name">Add category</span>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z" />
+        </svg>
+      </button>
+    </li>
+  </ul>
+</main>

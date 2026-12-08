@@ -58,13 +58,13 @@ describe('EditExpenseSheet', () => {
   it('starts with the current amount and category selected', async () => {
     const { el } = await setup();
     expect(el.querySelector('[data-testid="amount"]')!.textContent!.trim()).toBe('85');
-    expect(el.querySelector('.cat.selected')!.textContent!.trim()).toBe('Food');
+    expect(el.querySelector('.cat.selected .name')!.textContent!.trim()).toBe('Food');
   });
 
   it('saves a changed amount and category', async () => {
     const { el, press, saveButton, stored, expense } = await setup();
     await press('<<58');
-    [...el.querySelectorAll<HTMLButtonElement>('app-category-grid button')].find((b) => b.textContent!.trim() === 'Fun')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('app-category-grid button')].find((b) => b.querySelector('.name')!.textContent!.trim() === 'Fun')!.click();
     await press('');
     saveButton().click();
     await until(

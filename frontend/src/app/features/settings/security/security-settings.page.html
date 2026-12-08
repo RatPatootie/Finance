@@ -1,0 +1,36 @@
+<app-settings-header title="Security" />
+
+<main class="page">
+  <ul class="list" data-testid="security-list">
+    <li>
+      <button type="button" class="row" data-testid="row-lock" (click)="toggleLock()">
+        <span class="name">App lock</span>
+        <span class="value" [class.unset]="lock.status() === 'off'">{{ lock.status() === 'off' ? 'Off' : 'On' }}</span>
+      </button>
+    </li>
+    @if (lock.status() !== 'off') {
+      @if (passkeyAvailable() || lock.hasPasskey()) {
+        <li>
+          <button type="button" class="row" data-testid="row-face-id" (click)="toggleFaceId()">
+            <span class="name">Face ID / Touch ID</span>
+            <span class="value">{{ lock.hasPasskey() ? 'On' : 'Add' }}</span>
+          </button>
+        </li>
+      }
+      <li>
+        <button type="button" class="row" data-testid="row-change-pin" (click)="changePin()">
+          <span class="name">Change PIN</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="row" data-testid="row-lock-now" (click)="lockNow()">
+          <span class="name">Lock now</span>
+        </button>
+      </li>
+    }
+  </ul>
+  <p class="note">
+    The lock keeps the app closed to other people on this phone. Once unlocked it stays open for 7 days. It doesn't encrypt
+    your data.
+  </p>
+</main>

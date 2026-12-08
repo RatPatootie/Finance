@@ -27,6 +27,8 @@ export interface Category {
   type?: CategoryType;
   // Missing on older categories, which count in the daily budget; read through countsInBudget().
   inDailyBudget?: boolean;
+  // Missing on categories saved before icons existed; shown through categoryBadge().
+  icon?: string;
   isHidden: Flag;
   updatedAt: string;
   isDeleted: Flag;

@@ -159,6 +159,58 @@ describe('CategoryRepository', () => {
     expect(await db.categories.count()).toBe(5);
   });
 
+  describe('icons', () => {
+    it('seeds the defaults with icons on a new device', async () => {
+      const { db } = await seeded();
+      const rows = await db.categories.orderBy('sortOrder').toArray();
+      expect(rows.map((c) => c.icon)).toEqual(['🍔', '🚌', '💊', '🛍️', '🎉']);
+    });
+
+    it('does not touch existing categories when seeding', async () => {
+      const { db, repo } = setup();
+      await db.categories.add({ id: 'old', name: 'Food', sortOrder: 0, isHidden: 0, isDeleted: 0, updatedAt: 'x' });
+      await repo.seedDefaultsIfEmpty();
+      expect(await db.categories.toArray()).toEqual([
+        { id: 'old', name: 'Food', sortOrder: 0, isHidden: 0, isDeleted: 0, updatedAt: 'x' },
+      ]);
+    });
+
+    it('stores a palette icon on add, and none for an unknown one', async () => {
+      const { db, repo } = await seeded();
+      const coffee = await repo.add('Coffee', 'normal', true, '☕');
+      expect((await db.categories.get(coffee.id))!.icon).toBe('☕');
+      const rent = await repo.add('Rent', 'normal', false, 'bogus');
+      const stored = (await db.categories.get(rent.id))!;
+      expect('icon' in stored).toBe(false);
+      expect(stored.inDailyBudget).toBe(false);
+    });
+
+    it('sets, changes and removes an icon, bumping updatedAt and keeping the rest', async () => {
+      const { db, repo, id } = await seeded();
+      const coffee = await repo.add('Coffee', 'normal', false);
+      const before = (await db.categories.get(coffee.id))!;
+      await repo.setIcon(coffee.id, '☕');
+      const set = (await db.categories.get(coffee.id))!;
+      expect(set).toMatchObject({ name: 'Coffee', type: 'normal', inDailyBudget: false, sortOrder: before.sortOrder, icon: '☕' });
+      expect(set.updatedAt > before.updatedAt).toBe(true);
+      await repo.setIcon(coffee.id, '🍰');
+      expect((await db.categories.get(coffee.id))!.icon).toBe('🍰');
+      await repo.setIcon(coffee.id, undefined);
+      const removed = (await db.categories.get(coffee.id))!;
+      expect('icon' in removed).toBe(false);
+      expect(removed.updatedAt > set.updatedAt).toBe(true);
+      expect(await db.categories.get(await id('Food'))).toMatchObject({ icon: '🍔' });
+    });
+
+    it('ignores an unknown icon and leaves the record as it was', async () => {
+      const { db, repo, id } = await seeded();
+      const food = await id('Food');
+      const before = (await db.categories.get(food))!;
+      await repo.setIcon(food, 'not-an-icon');
+      expect(await db.categories.get(food)).toEqual(before);
+    });
+  });
+
   it('active excludes hidden categories but byId still finds them', async () => {
     const { db, repo } = setup();
     await repo.seedDefaultsIfEmpty();

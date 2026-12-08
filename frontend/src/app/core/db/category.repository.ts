@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { liveQuery } from 'dexie';
 import { from } from 'rxjs';
 import { CLOCK } from '../date/clock';
+import { DEFAULT_ICONS, isCategoryIcon } from './category-icons';
 import { ExpenseRepository } from './expense.repository';
 import { FINANCE_DB } from './finance-db';
 import {
@@ -63,6 +64,7 @@ export class CategoryRepository {
           name,
           sortOrder: i,
           type: 'normal' as const,
+          icon: DEFAULT_ICONS[name],
           isHidden: 0 as const,
           isDeleted: 0 as const,
           updatedAt,
@@ -71,16 +73,30 @@ export class CategoryRepository {
     });
   }
 
-  async add(name: string, type: CategoryType, inDailyBudget = true): Promise<Category> {
+  async add(name: string, type: CategoryType, inDailyBudget = true, icon?: string): Promise<Category> {
     return this.db.transaction('rw', this.db.categories, async () => {
       const clean = await this.validName(name);
       const category = await this.insert(clean, type);
-      if (!inDailyBudget && type === 'normal') {
-        const updated = { ...category, inDailyBudget: false };
-        await this.db.categories.put(updated);
-        return updated;
-      }
-      return category;
+      const extra: Partial<Category> = {};
+      if (!inDailyBudget && type === 'normal') extra.inDailyBudget = false;
+      if (isCategoryIcon(icon)) extra.icon = icon;
+      if (!Object.keys(extra).length) return category;
+      const updated = { ...category, ...extra };
+      await this.db.categories.put(updated);
+      return updated;
+    });
+  }
+
+  // Unknown values, such as a stale sheet result, are ignored rather than stored.
+  async setIcon(id: string, icon: string | undefined): Promise<void> {
+    if (icon !== undefined && !isCategoryIcon(icon)) return;
+    await this.db.transaction('rw', this.db.categories, async () => {
+      const current = await this.db.categories.get(id);
+      if (!current || current.isDeleted) throw new Error(`Category ${id} not found`);
+      if (current.icon === icon) return;
+      const { icon: _previous, ...rest } = current;
+      const updatedAt = nextTimestamp(this.clock(), current.updatedAt);
+      await this.db.categories.put(icon === undefined ? { ...rest, updatedAt } : { ...rest, icon, updatedAt });
     });
   }
 

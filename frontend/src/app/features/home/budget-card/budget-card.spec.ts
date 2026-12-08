@@ -101,11 +101,11 @@ describe('BudgetCard', () => {
     expect(q('pace')).toBeNull();
   });
 
-  it('the share prompt opens Settings without flipping the card', async () => {
+  it('the share prompt opens the Budget page without flipping the card', async () => {
     const { q } = await setup(false);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     q('setup-share')!.click();
-    expect(navigate).toHaveBeenCalledWith('/settings');
+    expect(navigate).toHaveBeenCalledWith('/settings/budget');
     expect(q('budget-card')!.classList.contains('flipped')).toBe(false);
   });
 });

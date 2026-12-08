@@ -1,0 +1,30 @@
+<app-settings-header title="Frozen money" />
+
+<main class="page">
+  @if (rows().length) {
+    <ul class="list" data-testid="frozen-list">
+      @for (f of rows(); track f.category.id) {
+        <li>
+          <button
+            type="button"
+            class="row"
+            data-testid="frozen-row"
+            [disabled]="f.total === 0"
+            (click)="returnFrozen(f.category, f.total)"
+          >
+            <span class="name">{{ f.category.name }}</span>
+            <span class="end">
+              <span class="value">{{ money(f.total) }}</span>
+              @if (f.total > 0) {
+                <span class="action">Return</span>
+              }
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="note">No frozen categories. Add one on the Categories page.</p>
+  }
+  <p class="note">Return moves money from a frozen category back to what you can spend.</p>
+</main>
