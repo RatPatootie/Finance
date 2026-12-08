@@ -1,0 +1,72 @@
+<header class="bar">
+  <button type="button" class="icon" data-testid="back" aria-label="Back" (click)="back()">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z" />
+    </svg>
+  </button>
+  <h1>Statistics</h1>
+</header>
+
+<main class="page">
+  <nav class="period" aria-label="Budget period">
+    <button type="button" class="icon" data-testid="prev-period" aria-label="Previous period" (click)="previousPeriod()">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
+      </svg>
+    </button>
+    <h2 data-testid="period-title" aria-live="polite">{{ title() }}</h2>
+    <button
+      type="button"
+      class="icon"
+      data-testid="next-period"
+      aria-label="Next period"
+      [disabled]="isCurrent()"
+      (click)="nextPeriod()"
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path fill="currentColor" d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z" />
+      </svg>
+    </button>
+  </nav>
+
+  @if (loaded()) {
+    <section class="card totals" aria-label="Totals">
+      <div>
+        <p class="caption">Spent</p>
+        <p class="big" data-testid="stats-spent">{{ spentText() }}</p>
+      </div>
+      <div>
+        <p class="caption">A day on average</p>
+        <p class="mid" data-testid="stats-average">{{ averageText() }}</p>
+      </div>
+      <p class="compare" data-testid="stats-compare">{{ comparison() }}</p>
+    </section>
+
+    <section class="card" aria-labelledby="by-category">
+      <h3 id="by-category">By category</h3>
+      @if (spent() > 0) {
+        <app-stats-donut [shares]="shares()" [total]="spent()" />
+        <ul class="cats">
+          @for (r of rows(); track r.categoryId) {
+            <li data-testid="stats-category">
+              <span [class]="'dot c' + r.colour" aria-hidden="true"></span>
+              <span class="name">{{ r.name }}</span>
+              <span class="amount">{{ r.amountText }}</span>
+              <span class="pct">{{ r.percent }} %</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty" data-testid="stats-empty">No expenses in this period</p>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="by-day">
+      <h3 id="by-day">By day</h3>
+      <app-stats-bars [bars]="bars()" />
+      @if (hasShare()) {
+        <p class="hint">Limits use your current income and daily share.</p>
+      }
+    </section>
+  }
+</main>

@@ -16,5 +16,10 @@ export const routes: Routes = [
     title: 'Settings',
     loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
   },
+  {
+    path: 'stats',
+    title: 'Statistics',
+    loadComponent: () => import('./features/stats/stats.page').then((m) => m.StatsPage),
+  },
   { path: '**', redirectTo: '' },
 ];

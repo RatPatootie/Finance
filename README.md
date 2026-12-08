@@ -11,7 +11,8 @@ Done:
 - Today's expenses with a day total (the 3 newest on the home screen, with Show all); tap one to edit it, or delete it (trash button or swipe left) with Undo
 - Categories: five to start with (Food, Transport, Health, Shopping, Fun); add, rename and remove them in Settings, and removing one moves its records to another category or to "Other"; a category can be left out of the daily budget (it still comes off the balance)
 - Frozen categories set money aside: frozen records are always listed on their day, never count as spending, and are kept out of the balance shown on the home screen; you can return them in Settings
-- Week strip on the home screen: 7 days, each green when that day's spending stayed within that day's limit (also with no spending) and red when it went over, arrows or a swipe to switch weeks (the new week slides in); tap a day to show and edit its records and what was left that day (the add button then adds to that day)
+- Week strip on the home screen: 7 days, each green when that day's spending stayed within that day's limit (also with no spending) and red when it went over, arrows or a swipe to switch weeks (the new week slides in); tap a day to show and edit its records and what was left that day (the add button then adds to that day); tap the week's dates to open the whole month in the same colours, go back by arrow or swipe, and tap a day to jump to it
+- Statistics (the chart icon next to the gear): one pay period at a time with arrows to earlier ones — what you spent, the average a day and how that compares with the same days of the period before, a donut and list of spending by category (frozen money left out), and a bar for each day against its daily limit
 - Budget card: swipe or tap the balance to flip it (it turns with your finger) to the pay period (payday to payday): days to payday, time against money spent, whether you are under or over pace, the top three categories and frozen money
 - Home screen, top to bottom: your balance and how much is left for today (green, yellow at 80 % of the daily limit, red when over), the add button, the week strip and the chosen day's list
 - Settings: current balance, monthly income, payday, and the daily share of income (the % of income for everyday spending), typed on a keypad (balance and income also with + − × ÷ = so you can add up several accounts); new expenses come off the balance and income is added on payday
@@ -21,7 +22,7 @@ Done:
 > On iPhone, use **Share → Add to Home Screen**. Safari can clear the data of websites you haven't opened for a while, and an installed app is kept safer. Backend sync (planned) will be the real backup.
 
 Planned:
-- Statistics: how much you can still spend this month, whether you're on track, a forecast, and a category filter
+- More statistics: a forecast and a category filter
 - Export to Excel or JSON
 
 ## How the numbers work

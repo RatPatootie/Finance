@@ -1,0 +1,19 @@
+<svg
+  class="bars"
+  role="img"
+  data-testid="stats-bars"
+  preserveAspectRatio="none"
+  [attr.viewBox]="'0 0 ' + width() + ' ' + height"
+  [attr.aria-label]="summary()"
+>
+  @for (b of rects(); track b.day) {
+    <rect [class]="b.state" [attr.data-day]="b.day" [attr.data-state]="b.state" [attr.x]="b.x" [attr.y]="b.y" width="7" [attr.height]="b.h" rx="1.5" />
+  }
+  @if (limitPath(); as path) {
+    <path class="limit" data-testid="limit-line" [attr.d]="path" />
+  }
+</svg>
+<div class="axis" aria-hidden="true">
+  <span>{{ firstLabel() }}</span>
+  <span>{{ lastLabel() }}</span>
+</div>
