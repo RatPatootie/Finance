@@ -239,13 +239,13 @@ describe('HomePage', () => {
     const left = (el: HTMLElement) => norm(el.querySelector('[data-testid="hero-left"]')?.textContent);
     const status = (el: HTMLElement) => el.querySelector('[data-testid="hero-left"]')?.getAttribute('data-status');
 
-    it('asks to set the balance until one exists; the card opens Settings', async () => {
+    it('asks to set the balance until one exists; the card opens the Budget page', async () => {
       const { el, settle } = await setup();
       await settle(() => !!el.querySelector('[data-testid="setup-balance"]'));
       expect(el.querySelector('[data-testid="hero-balance"]')).toBeNull();
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
       el.querySelector<HTMLButtonElement>('[data-testid="setup-balance"]')!.click();
-      expect(navigate).toHaveBeenCalledWith('/settings');
+      expect(navigate).toHaveBeenCalledWith('/settings/budget');
     });
 
     it('the gear opens Settings', async () => {
@@ -270,14 +270,14 @@ describe('HomePage', () => {
       return settings;
     };
 
-    it('asks for the daily share until it is set; the prompt opens Settings', async () => {
+    it('asks for the daily share until it is set; the prompt opens the Budget page', async () => {
       const { el, settle } = await setup();
       await TestBed.inject(SettingsRepository).setBalance(1_200_000);
       await settle(() => !!el.querySelector('[data-testid="setup-share"]'));
       expect(el.querySelector('[data-testid="hero-left"]')).toBeNull();
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
       el.querySelector<HTMLButtonElement>('[data-testid="setup-share"]')!.click();
-      expect(navigate).toHaveBeenCalledWith('/settings');
+      expect(navigate).toHaveBeenCalledWith('/settings/budget');
     });
 
     it('top to bottom: balance, add button, week strip, day list', async () => {

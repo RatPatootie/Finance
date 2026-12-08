@@ -79,6 +79,61 @@ describe('category sheets', () => {
       expect((await byName('Vacation')).type).toBe('frozen');
     });
 
+    const pickIcon = (el: HTMLElement, icon: string) =>
+      el.querySelector<HTMLButtonElement>(`[data-testid="icon-choice"][aria-label="${icon}"]`)!.click();
+
+    it('picks an icon for a new category', async () => {
+      await setup();
+      const { q, el, fixture } = create(CategorySheet, {});
+      expect(q('icon-none')!.getAttribute('aria-checked')).toBe('true');
+      type(q<HTMLInputElement>('category-name')!, 'Coffee');
+      pickIcon(el, '☕');
+      fixture.detectChanges();
+      expect(el.querySelector('[aria-label="☕"]')!.getAttribute('aria-checked')).toBe('true');
+      q<HTMLButtonElement>('save-category')!.click();
+      await until(() => dismiss.mock.calls.length, (n) => n > 0);
+      expect((await byName('Coffee')).icon).toBe('☕');
+    });
+
+    it('gives an old category an icon and keeps its name, type and expenses', async () => {
+      await setup();
+      await db.categories.add({ id: 'taxi', name: 'Taxi', sortOrder: 9, isHidden: 0, isDeleted: 0, updatedAt: '2026-11-01T00:00:00.000Z' });
+      await TestBed.inject(ExpenseRepository).add({ amountKopecks: 500, categoryId: 'taxi', date: '2026-11-20' });
+      const old = (await db.categories.get('taxi'))!;
+      const { q, el } = create(CategorySheet, { category: old });
+      expect(q('icon-none')!.getAttribute('aria-checked')).toBe('true');
+      pickIcon(el, '🚕');
+      q<HTMLButtonElement>('save-category')!.click();
+      await until(() => dismiss.mock.calls.length, (n) => n > 0);
+      const saved = (await db.categories.get('taxi'))!;
+      expect(saved).toMatchObject({ name: 'Taxi', sortOrder: 9, icon: '🚕' });
+      expect(saved.type).toBeUndefined();
+      expect(saved.updatedAt > old.updatedAt).toBe(true);
+      expect((await db.expenses.toArray()).map((e) => e.categoryId)).toEqual(['taxi']);
+    });
+
+    it('No icon removes the icon', async () => {
+      await setup();
+      const coffee = await repo.add('Coffee', 'normal', true, '☕');
+      const { q, fixture } = create(CategorySheet, { category: coffee });
+      expect(fixture.nativeElement.querySelector('[aria-label="☕"]').getAttribute('aria-checked')).toBe('true');
+      q<HTMLButtonElement>('icon-none')!.click();
+      q<HTMLButtonElement>('save-category')!.click();
+      await until(() => dismiss.mock.calls.length, (n) => n > 0);
+      expect('icon' in (await byName('Coffee'))).toBe(false);
+    });
+
+    it('cancel keeps the icon', async () => {
+      await setup();
+      const coffee = await repo.add('Coffee', 'normal', true, '☕');
+      const { q, el } = create(CategorySheet, { category: coffee });
+      pickIcon(el, '🍰');
+      q<HTMLButtonElement>('cancel-category')!.click();
+      expect(dismiss).toHaveBeenCalledWith(undefined);
+      await new Promise((r) => setTimeout(r, 30));
+      expect(await db.categories.get(coffee.id)).toEqual(coffee);
+    });
+
     it('shows a message for a duplicate or empty name and saves nothing', async () => {
       await setup();
       const { q, settle } = create(CategorySheet, {});

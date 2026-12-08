@@ -18,6 +18,35 @@
     <p class="error" role="alert" data-testid="category-error">{{ error() }}</p>
   }
 
+  <div class="field">
+    <span class="field-label" id="icon-label">Icon</span>
+    <div class="icons" role="radiogroup" aria-labelledby="icon-label" data-testid="icon-picker">
+      <button
+        type="button"
+        role="radio"
+        class="icon-choice none"
+        data-testid="icon-none"
+        [attr.aria-checked]="icon() === undefined"
+        (click)="icon.set(undefined)"
+      >
+        No icon
+      </button>
+      @for (i of icons; track i) {
+        <button
+          type="button"
+          role="radio"
+          class="icon-choice"
+          data-testid="icon-choice"
+          [attr.aria-label]="i"
+          [attr.aria-checked]="icon() === i"
+          (click)="icon.set(i)"
+        >
+          {{ i }}
+        </button>
+      }
+    </div>
+  </div>
+
   @if (category) {
     <p class="type-fixed" data-testid="category-type">
       {{ type() === 'frozen' ? 'Frozen' : 'Normal' }} category · the type can't be changed

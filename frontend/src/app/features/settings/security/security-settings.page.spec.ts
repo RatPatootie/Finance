@@ -1,16 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
-import { CLOCK } from '../../core/date/clock';
-import { provideTestDb, until } from '../../core/db/testing';
-import { AppLock, LOCK_STORAGE_KEY, PASSKEY_API } from '../../core/security/app-lock';
-import { Toast } from '../../core/ui/toast';
-import { ConfirmLockSheet } from './lock/confirm-lock.sheet';
-import { SetPinSheet } from './lock/set-pin.sheet';
-import { SettingsPage } from './settings.page';
+import { CLOCK } from '../../../core/date/clock';
+import { provideTestDb, until } from '../../../core/db/testing';
+import { AppLock, LOCK_STORAGE_KEY, PASSKEY_API } from '../../../core/security/app-lock';
+import { Toast } from '../../../core/ui/toast';
+import { ConfirmLockSheet } from '../lock/confirm-lock.sheet';
+import { SetPinSheet } from '../lock/set-pin.sheet';
+import { SecuritySettingsPage } from './security-settings.page';
 
-describe('SettingsPage security', () => {
+describe('SecuritySettingsPage', () => {
   let answers: unknown[];
   let open: ReturnType<typeof vi.fn>;
 
@@ -32,7 +32,7 @@ describe('SettingsPage security', () => {
   afterEach(() => localStorage.clear());
 
   function render() {
-    const fixture = TestBed.createComponent(SettingsPage);
+    const fixture = TestBed.createComponent(SecuritySettingsPage);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const settle = (predicate: () => boolean) =>
@@ -123,5 +123,12 @@ describe('SettingsPage security', () => {
     const { tap } = render();
     tap('row-lock-now');
     expect(lock.status()).toBe('locked');
+  });
+
+  it("back returns to Settings", () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), "navigateByUrl").mockResolvedValue(true);
+    const { tap } = render();
+    tap("back");
+    expect(navigate).toHaveBeenCalledWith("/settings");
   });
 });

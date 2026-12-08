@@ -13,8 +13,34 @@ export const routes: Routes = [
   },
   {
     path: 'settings',
-    title: 'Settings',
-    loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
+    children: [
+      {
+        path: '',
+        title: 'Settings',
+        loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
+      },
+      {
+        path: 'budget',
+        title: 'Budget',
+        loadComponent: () => import('./features/settings/budget/budget-settings.page').then((m) => m.BudgetSettingsPage),
+      },
+      {
+        path: 'categories',
+        title: 'Categories',
+        loadComponent: () =>
+          import('./features/settings/categories/categories-settings.page').then((m) => m.CategoriesSettingsPage),
+      },
+      {
+        path: 'frozen',
+        title: 'Frozen money',
+        loadComponent: () => import('./features/settings/frozen/frozen-settings.page').then((m) => m.FrozenSettingsPage),
+      },
+      {
+        path: 'security',
+        title: 'Security',
+        loadComponent: () => import('./features/settings/security/security-settings.page').then((m) => m.SecuritySettingsPage),
+      },
+    ],
   },
   {
     path: 'stats',

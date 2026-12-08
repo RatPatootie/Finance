@@ -59,8 +59,17 @@ describe('CategoryGrid', () => {
     const fixture = TestBed.createComponent(GridHost);
     await fixture.whenStable();
     const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
-    expect(buttons.map((b) => b.textContent!.trim())).toEqual(['Food', 'Transport', 'Health']);
+    expect(buttons.map((b) => b.querySelector('.name')!.textContent!.trim())).toEqual(['Food', 'Transport', 'Health']);
     expect(buttons.some((b) => /add|new|edit|rename/i.test(b.textContent ?? ''))).toBe(false);
+  });
+
+  it('shows the icon above the name, or the upper-cased first letter without one', async () => {
+    const fixture = TestBed.createComponent(GridHost);
+    fixture.componentInstance.cats.set([{ ...cat('a', 'Coffee', 0), icon: '☕' }, cat('b', 'taxi', 1)]);
+    await fixture.whenStable();
+    const badges = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.badge')];
+    expect(badges.map((b) => b.textContent!.trim())).toEqual(['☕', 'T']);
+    expect(badges[1].classList.contains('letter')).toBe(true);
   });
 
   it('marks every button disabled while disabled, and emits when enabled', async () => {
@@ -74,6 +83,29 @@ describe('CategoryGrid', () => {
     expect(el.querySelector('button')!.hasAttribute('aria-disabled')).toBe(false);
     el.querySelectorAll('button')[1].click();
     expect(fixture.componentInstance.picked).toEqual(['b']);
+  });
+});
+
+@Component({
+  imports: [CategoryGrid],
+  template: `<app-category-grid [categories]="cats" [disabled]="true" [showMore]="true" (more)="opened = opened + 1" />`,
+})
+class MoreHost {
+  cats = [cat('a', 'Food', 0)];
+  opened = 0;
+}
+
+describe('CategoryGrid More tile', () => {
+  it('is last, stays active while the categories are inactive, and emits more', async () => {
+    const fixture = TestBed.createComponent(MoreHost);
+    await fixture.whenStable();
+    const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button')];
+    const more = buttons.at(-1)!;
+    expect(more.dataset['testid']).toBe('more-categories');
+    expect(more.hasAttribute('aria-disabled')).toBe(false);
+    expect(buttons[0].getAttribute('aria-disabled')).toBe('true');
+    more.click();
+    expect(fixture.componentInstance.opened).toBe(1);
   });
 });
 

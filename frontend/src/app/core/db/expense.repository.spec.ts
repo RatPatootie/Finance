@@ -43,6 +43,19 @@ describe('ExpenseRepository', () => {
     expect(list.map((e) => e.id)).toEqual([sun.id, mon.id]);
   });
 
+  it('since$ lists records from the day on, and updates live', async () => {
+    const { repo } = setup();
+    await repo.add({ amountKopecks: 100, categoryId: 'a', date: '2026-09-24' });
+    const first = await repo.add({ amountKopecks: 200, categoryId: 'a', date: '2026-09-25' });
+    const later = await repo.add({ amountKopecks: 300, categoryId: 'b', date: '2026-11-23' });
+    const list = await waitFor(repo.since$('2026-09-25'), (l) => l.length === 2);
+    expect(list.map((e) => e.id).sort()).toEqual([first.id, later.id].sort());
+    const stream = repo.since$('2026-09-25');
+    const added = repo.add({ amountKopecks: 400, categoryId: 'c', date: '2026-11-23' });
+    await waitFor(stream, (l) => l.length === 3);
+    await added;
+  });
+
   it('rejects zero, negative and fractional amounts', async () => {
     const { repo } = setup();
     await expect(repo.add({ amountKopecks: 0, categoryId: 'x', date: '2026-11-23' })).rejects.toThrow();

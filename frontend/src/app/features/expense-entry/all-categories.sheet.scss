@@ -1,0 +1,48 @@
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+h2 {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+.close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+// 16px keeps iOS Safari from zooming the page on focus.
+input {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+  font-size: 16px;
+}
+input:focus {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: -1px;
+  border-color: transparent;
+}
+.list {
+  max-height: 55dvh;
+  overflow-y: auto;
+  padding: 2px;
+}

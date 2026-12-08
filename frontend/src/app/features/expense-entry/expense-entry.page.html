@@ -13,7 +13,13 @@
   </div>
 
   <div class="categories" data-testid="categories">
-    <app-category-grid [categories]="categories()" [disabled]="!canSave()" (picked)="onCategory($event)" />
+    <app-category-grid
+      [categories]="tiles().tiles"
+      [showMore]="tiles().hasMore"
+      [disabled]="!canSave()"
+      (picked)="onCategory($event)"
+      (more)="openAll()"
+    />
   </div>
 
   <app-keypad (press)="onKey($event)" />

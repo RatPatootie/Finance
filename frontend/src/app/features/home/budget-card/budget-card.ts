@@ -66,6 +66,6 @@ export class BudgetCard {
 
   protected openSettings(event: Event): void {
     event.stopPropagation();
-    void this.router.navigateByUrl('/settings');
+    void this.router.navigateByUrl('/settings/budget');
   }
 }
