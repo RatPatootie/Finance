@@ -2,17 +2,19 @@ import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { EMPTY, of } from 'rxjs';
 import { CLOCK } from '../../core/date/clock';
 import { FinanceDb } from '../../core/db/finance-db';
 import { BudgetSettings } from '../../core/db/models';
 import { SettingsRepository } from '../../core/db/settings.repository';
 import { provideTestDb, until } from '../../core/db/testing';
+import { STORAGE_ENV, StorageEnv } from '../../core/storage/storage-status';
 import { Toast } from '../../core/ui/toast';
 
 export interface SettingsHarness {
   db: FinanceDb;
   open: ReturnType<typeof vi.fn>;
+  storage: StorageEnv;
   answer(value: unknown): void;
   setup<T>(component: Type<T>, prepare?: () => Promise<void>): Promise<{
     el: HTMLElement;
@@ -28,20 +30,24 @@ export interface SettingsHarness {
 export function settingsHarness(): SettingsHarness {
   let result: unknown;
   const h = {} as SettingsHarness;
+  h.storage = { manager: { persisted: async () => true } };
   h.answer = (value) => (result = value);
   h.settings = () => TestBed.inject(SettingsRepository);
   h.setup = async (component, prepare) => {
     const test = provideTestDb();
     h.db = test.db;
     result = undefined;
+    const storage = h.storage;
+    h.storage = { manager: { persisted: async () => true } };
     h.open = vi.fn(() => ({ afterDismissed: () => of(result) }));
     TestBed.configureTestingModule({
       providers: [
         ...test.providers,
         provideRouter([]),
         { provide: CLOCK, useValue: () => new Date('2026-11-24T07:00:00Z') },
-        { provide: Toast, useValue: { show: vi.fn() } },
+        { provide: Toast, useValue: { show: vi.fn(() => ({ onAction: () => EMPTY })) } },
         { provide: MatBottomSheet, useValue: { open: h.open } },
+        { provide: STORAGE_ENV, useValue: storage },
       ],
     });
     if (prepare) await prepare();

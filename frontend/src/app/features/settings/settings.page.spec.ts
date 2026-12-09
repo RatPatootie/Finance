@@ -12,7 +12,7 @@ describe('SettingsPage', () => {
   const names = (el: HTMLElement) =>
     [...el.querySelectorAll('[data-testid^="section-"] .name')].map((n) => n.textContent!.trim());
 
-  it('lists Budget, Categories and Security with summaries, and no Frozen money without frozen categories', async () => {
+  it('lists Budget, Categories, Security and Data with summaries, and no Frozen money without frozen categories', async () => {
     const { el, text, settle } = await h.setup(SettingsPage, async () => {
       await h.settings().setBalance(1_200_000);
       const repo = TestBed.inject(CategoryRepository);
@@ -20,8 +20,9 @@ describe('SettingsPage', () => {
       for (const name of ['Coffee', 'Taxi', 'Pets', 'Rent']) await repo.add(name, 'normal');
     });
     await settle(() => text('section-budget') === '12 000,00 ₴' && text('section-categories') === '9');
-    expect(names(el)).toEqual(['Budget', 'Categories', 'Security']);
+    expect(names(el)).toEqual(['Budget', 'Categories', 'Security', 'Data']);
     expect(text('section-security')).toBe('Off');
+    await settle(() => text('section-data') === 'Protected');
     expect(el.querySelector('[data-testid="section-frozen"]')).toBeNull();
   });
 
@@ -36,7 +37,7 @@ describe('SettingsPage', () => {
       await TestBed.inject(ExpenseRepository).add({ amountKopecks: 200_000, categoryId: vacation.id, date: '2026-11-24' });
     });
     await settle(() => text('section-frozen') === '2 000,00 ₴');
-    expect(names(el)).toEqual(['Budget', 'Categories', 'Frozen money', 'Security']);
+    expect(names(el)).toEqual(['Budget', 'Categories', 'Frozen money', 'Security', 'Data']);
   });
 
   it('each section opens its own page', async () => {
@@ -44,10 +45,16 @@ describe('SettingsPage', () => {
       await TestBed.inject(CategoryRepository).add('Vacation', 'frozen');
     });
     await settle(() => !!el.querySelector('[data-testid="section-frozen"]'));
-    for (const id of ['budget', 'categories', 'frozen', 'security']) {
+    for (const id of ['budget', 'categories', 'frozen', 'security', 'data']) {
       tap(`section-${id}`);
       expect(navigate).toHaveBeenLastCalledWith(`/settings/${id}`);
     }
+  });
+
+  it('reads "At risk" for Data when the storage is not persistent in a browser tab', async () => {
+    h.storage = { manager: { persisted: async () => false } };
+    const { text, settle } = await h.setup(SettingsPage);
+    await settle(() => text('section-data') === 'At risk');
   });
 
   it('back returns home', async () => {

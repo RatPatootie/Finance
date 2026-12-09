@@ -5,10 +5,11 @@ import { CategoryRepository } from '../../core/db/category.repository';
 import { categoryType } from '../../core/db/models';
 import { formatUah } from '../../core/money/money';
 import { AppLock } from '../../core/security/app-lock';
+import { StorageStatus } from '../../core/storage/storage-status';
 import { SettingsHeader } from './settings-header';
 
 interface Section {
-  id: 'budget' | 'categories' | 'frozen' | 'security';
+  id: 'budget' | 'categories' | 'frozen' | 'security' | 'data';
   name: string;
   summary: string;
   unset?: boolean;
@@ -26,6 +27,11 @@ export class SettingsPage {
   private readonly budgetService = inject(BudgetService);
   private readonly categories = inject(CategoryRepository).listed;
   private readonly lock = inject(AppLock);
+  private readonly storage = inject(StorageStatus);
+
+  constructor() {
+    void this.storage.persisted();
+  }
 
   protected readonly sections = computed<Section[]>(() => {
     const balance = this.budgetService.budget()?.balance ?? null;
@@ -38,8 +44,14 @@ export class SettingsPage {
         ? [{ id: 'frozen' as const, name: 'Frozen money', summary: formatUah(this.budgetService.frozen()?.total ?? 0) }]
         : []),
       { id: 'security', name: 'Security', summary: locked ? 'On' : 'Off', unset: !locked },
+      { id: 'data', name: 'Data', summary: this.dataSummary() },
     ];
   });
+
+  private dataSummary(): string {
+    const safe = this.storage.isProtected();
+    return safe === undefined ? '' : safe ? 'Protected' : 'At risk';
+  }
 
   protected open(section: Section['id']): void {
     void this.router.navigateByUrl(`/settings/${section}`);

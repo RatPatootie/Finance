@@ -1,0 +1,49 @@
+<app-settings-header title="Data" backTo="/settings" />
+
+<main class="page">
+  <ul class="list" aria-label="Storage">
+    <li>
+      <div class="row static" data-testid="row-protection">
+        <span class="name">Storage</span>
+        @if (isProtected() !== undefined) {
+          <span class="value" [class.risk]="!isProtected()">{{ isProtected() ? 'Protected' : 'At risk' }}</span>
+        }
+      </div>
+    </li>
+    <li>
+      <div class="row static" data-testid="row-standalone">
+        <span class="name">Opened from the Home Screen</span>
+        <span class="value">{{ standalone ? 'Yes' : 'No' }}</span>
+      </div>
+    </li>
+    <li>
+      <div class="row static" data-testid="row-used">
+        <span class="name">Storage used</span>
+        <span class="value">{{ used() ?? '' }}</span>
+      </div>
+    </li>
+    <li>
+      <div class="row static" data-testid="row-expenses">
+        <span class="name">Expenses</span>
+        <span class="value">{{ expenseCount() ?? '' }}</span>
+      </div>
+    </li>
+    <li>
+      <div class="row static" data-testid="row-categories">
+        <span class="name">Categories</span>
+        <span class="value">{{ categoryCount() }}</span>
+      </div>
+    </li>
+  </ul>
+  @if (isProtected() === false) {
+    <p class="note" data-testid="storage-hint">
+      Your data is stored only on this phone, and the browser may clear it if the app goes unused for a while. Add the app
+      to your Home Screen (Share → Add to Home Screen) and open it from there, and keep a backup.
+    </p>
+  } @else if (isProtected()) {
+    <p class="note" data-testid="storage-hint">
+      {{ standalone ? 'Running from the Home Screen keeps' : 'The browser has agreed to keep' }} your data from being cleared. It
+      is still stored only on this phone, so keep a backup.
+    </p>
+  }
+</main>
