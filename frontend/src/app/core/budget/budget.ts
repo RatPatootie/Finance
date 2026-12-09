@@ -1,5 +1,6 @@
 import { addDays, DateKey } from '../date/kyiv-date';
-import { BudgetSettings, Expense } from '../db/models';
+import { BudgetSettings, Expense, Salary } from '../db/models';
+import { incomeSince, payCalendar, scheduleOf } from './salary';
 
 export type BudgetStatus = 'green' | 'yellow' | 'red';
 
@@ -137,10 +138,11 @@ export function budgetWalk(
   from: DateKey,
   to: DateKey,
   ignoredIds: ReadonlySet<string>,
+  salaries: readonly Salary[] = [],
 ): Map<DateKey, DayFigures> | null {
   if (dailyLimit(settings, from) === null) return null;
-  const resetDay = settings.payday;
-  const start = periodStart(from, resetDay);
+  const calendar = payCalendar(scheduleOf(settings, salaries), from, to);
+  const start = calendar.startOf(from);
   const byDay = new Map<DateKey, number>();
   for (const r of records) {
     if (r.isDeleted || ignoredIds.has(r.categoryId) || r.date < start || r.date > to) continue;
@@ -149,7 +151,7 @@ export function budgetWalk(
   const result = new Map<DateKey, DayFigures>();
   let carry = 0;
   for (let day = start; day <= to; day = addDays(day, 1)) {
-    if (periodStart(day, resetDay) === day) carry = 0;
+    if (calendar.isStart(day)) carry = 0;
     const limit = dailyLimit(settings, day) ?? 0;
     const spent = byDay.get(day) ?? 0;
     const available = carry + limit;
@@ -167,6 +169,7 @@ export function computeBudget(
   frozen: FrozenInfo = NO_FROZEN,
   periodRecords: readonly Expense[] = expenses,
   excludedIds: ReadonlySet<string> = new Set(),
+  salaries: readonly Salary[] = [],
 ): Budget | null {
   if (settings.balanceKopecks === null || settings.balanceDate === null) return null;
 
@@ -175,12 +178,12 @@ export function computeBudget(
     if (frozen.ids.has(e.categoryId) || !isCounted(e, settings)) continue;
     spentSinceBalance += e.amountKopecks;
   }
-  const income = settings.monthlyIncomeKopecks * paydaysBetween(settings.balanceDate, today, settings.payday);
+  const income = incomeSince(settings, salaries, today, paydaysBetween);
   const balance = settings.balanceKopecks + income - spentSinceBalance;
 
   const ignored = new Set([...frozen.ids, ...excludedIds]);
-  const start = periodStart(today, settings.payday);
-  const figures = budgetWalk(settings, periodRecords, start, today, ignored)?.get(today);
+  const start = payCalendar(scheduleOf(settings, salaries), today).startOf(today);
+  const figures = budgetWalk(settings, periodRecords, start, today, ignored, salaries)?.get(today);
   if (!figures) {
     return { balance, frozen: frozen.total, limit: null, available: null, spentToday: spentOn(today, periodRecords, ignored), left: null, status: null };
   }
@@ -224,9 +227,9 @@ export function paySummary(
   records: readonly Expense[],
   today: DateKey,
   ignoredIds: ReadonlySet<string>,
+  salaries: readonly Salary[] = [],
 ): PaySummary {
-  const start = periodStart(today, settings.payday);
-  const end = periodEnd(today, settings.payday);
+  const { from: start, to: end, nextPayday } = payCalendar(scheduleOf(settings, salaries), today).period(today, today);
   const byCategory = new Map<string, number>();
   let spent = 0;
   for (const r of records) {
@@ -253,7 +256,7 @@ export function paySummary(
   return {
     daysTotal: daysFrom(start, end) + 1,
     daysPassed: daysFrom(start, today) + 1,
-    daysToPayday: daysFrom(today, addDays(end, 1)),
+    daysToPayday: daysFrom(today, nextPayday),
     budget,
     budgetSoFar,
     spent,

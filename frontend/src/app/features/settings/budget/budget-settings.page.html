@@ -27,8 +27,37 @@
       </button>
     </li>
   </ul>
+  @if (salaryAction(); as action) {
+    <ul class="list" aria-label="Salary">
+      <li>
+        @if (action.kind === 'added') {
+          <button type="button" class="row" data-testid="row-salary-early" disabled>
+            <span class="name">Salary arrived early</span>
+            <span class="value unset">Added on {{ shortDate(action.on) }}</span>
+          </button>
+        } @else {
+          <button type="button" class="row" data-testid="row-salary-early" (click)="addSalary()">
+            <span class="name">{{ action.kind === 'late' ? 'Add salary' : 'Salary arrived early' }}</span>
+            <span class="value">Payday {{ shortDate(action.forPayday) }}</span>
+          </button>
+        }
+      </li>
+      <li>
+        <button type="button" class="row" data-testid="row-salary-last" [disabled]="!last()" (click)="editLast()">
+          <span class="name">Last salary</span>
+          <span class="value" [class.unset]="!last()">{{ lastText() }}</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="row" data-testid="row-salary-reminder" (click)="toggleReminder()">
+          <span class="name">Salary reminder</span>
+          <span class="value">{{ remindText() }}</span>
+        </button>
+      </li>
+    </ul>
+  }
   <p class="note">
-    Enter the money you have now. New expenses are taken off it and your income is added on payday. If it drifts from
-    your bank, enter the right amount again.
+    Enter the money you have now. New expenses are taken off it, and your salary is added when you confirm it. If it
+    drifts from your bank, enter the right amount again.
   </p>
 </main>

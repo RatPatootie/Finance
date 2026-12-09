@@ -13,6 +13,7 @@ import { Toast } from '../../core/ui/toast';
 import { ChosenDay } from './chosen-day';
 import { drag } from '../../core/ui/gestures.testing';
 import { HomePage } from './home.page';
+import { SalaryFlow } from '../salary/salary-flow';
 
 describe('HomePage', () => {
   let now: Date;
@@ -50,6 +51,14 @@ describe('HomePage', () => {
       );
     return { fixture, el, add, rows, hero, settle };
   }
+
+  it('asks the salary flow whether to prompt when the home screen opens', async () => {
+    const prompt = vi.spyOn(SalaryFlow.prototype, 'promptIfDue').mockResolvedValue();
+    const { fixture } = await setup();
+    fixture.detectChanges();
+    await until(() => prompt.mock.calls.length, (n) => n > 0);
+    prompt.mockRestore();
+  });
 
   it('shows an empty state and 0 as the main figure', async () => {
     const { el, hero, settle } = await setup();

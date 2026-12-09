@@ -1,4 +1,5 @@
-import { dailyLimit, periodEnd, periodStart } from '../budget/budget';
+import { dailyLimit } from '../budget/budget';
+import { payCalendar, PaySchedule } from '../budget/salary';
 import { addDays, DateKey } from '../date/kyiv-date';
 import { BudgetSettings, Category, Expense } from '../db/models';
 import { formatUah } from '../money/money';
@@ -49,10 +50,14 @@ function sumIn(records: readonly Expense[], frozenIds: ReadonlySet<string>, from
   return sum;
 }
 
-export function periodRange(today: DateKey, payday: number, offset: number): DateRange {
-  let from = periodStart(today, payday);
-  for (let i = 0; i > offset; i--) from = periodStart(addDays(from, -1), payday);
-  return { from, to: periodEnd(from, payday) };
+export function periodRange(today: DateKey, schedule: number | PaySchedule, offset: number): DateRange {
+  const pay: PaySchedule = typeof schedule === 'number' ? { payday: schedule, salaries: [] } : schedule;
+  let from = payCalendar(pay, today).startOf(today);
+  for (let i = 0; i > offset; i--) {
+    const before = addDays(from, -1);
+    from = payCalendar(pay, before).startOf(before);
+  }
+  return { from, to: payCalendar(pay, from, today).period(from, today).to };
 }
 
 export function periodTotals(records: readonly Expense[], frozenIds: ReadonlySet<string>, range: DateRange, today: DateKey): PeriodTotals {

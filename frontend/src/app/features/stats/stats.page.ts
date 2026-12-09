@@ -36,9 +36,9 @@ export class StatsPage {
   private readonly today = inject(TodayService).today;
 
   protected readonly offset = signal(0);
-  private readonly payday = computed(() => this.settings()?.payday ?? 1);
-  protected readonly range = computed(() => periodRange(this.today(), this.payday(), this.offset()));
-  private readonly previous = computed(() => periodRange(this.today(), this.payday(), this.offset() - 1));
+  private readonly schedule = computed(() => this.budget.schedule() ?? this.settings()?.payday ?? 1);
+  protected readonly range = computed(() => periodRange(this.today(), this.schedule(), this.offset()));
+  private readonly previous = computed(() => periodRange(this.today(), this.schedule(), this.offset() - 1));
   protected readonly title = computed(() => formatRange(this.range().from, this.range().to));
   protected readonly isCurrent = computed(() => this.offset() >= 0);
 

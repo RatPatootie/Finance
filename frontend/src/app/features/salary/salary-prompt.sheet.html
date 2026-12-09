@@ -1,0 +1,8 @@
+<div class="sheet" data-testid="salary-prompt">
+  <h2>Payday — did your salary arrive?</h2>
+  <p class="hint">Payday: {{ paydayLabel }}. Adding the salary puts it on your balance and starts a new budget period today.</p>
+  <div class="actions">
+    <button type="button" class="btn text" data-testid="salary-later" (click)="later()">Not yet</button>
+    <button type="button" class="btn filled" data-testid="salary-add" (click)="add()">Add</button>
+  </div>
+</div>

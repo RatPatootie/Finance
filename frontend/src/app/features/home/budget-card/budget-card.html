@@ -73,10 +73,18 @@
         [inert]="!flipped()"
       >
         @if (pay(); as p) {
-          <p class="countdown">
-            <strong data-testid="days-to-payday">{{ p.daysToPayday }}</strong>
-            {{ p.daysToPayday === 1 ? 'day' : 'days' }} to payday
-          </p>
+          @if (p.daysToPayday > 0) {
+            <p class="countdown">
+              <strong data-testid="days-to-payday">{{ p.daysToPayday }}</strong>
+              {{ p.daysToPayday === 1 ? 'day' : 'days' }} to payday
+            </p>
+          } @else if (p.daysToPayday === 0) {
+            <p class="countdown" data-testid="payday-ago">Payday is today</p>
+          } @else {
+            <p class="countdown" data-testid="payday-ago">
+              Payday was <strong>{{ -p.daysToPayday }}</strong> {{ p.daysToPayday === -1 ? 'day' : 'days' }} ago
+            </p>
+          }
           @if (p.budget !== null && p.pace !== null) {
             <div class="race" data-testid="race">
               <span class="race-label">Time</span>

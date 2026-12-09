@@ -1,0 +1,9 @@
+<div class="sheet">
+  <h2>{{ data.title }}</h2>
+  <p class="hint">Removing it takes it off the balance, and its payday waits for a salary again.</p>
+  <div class="actions">
+    <button type="button" class="btn text danger" data-testid="salary-remove" (click)="pick('remove')">Remove</button>
+    <button type="button" class="btn text" data-testid="salary-cancel" (click)="pick(undefined)">Cancel</button>
+    <button type="button" class="btn filled" data-testid="salary-edit" (click)="pick('edit')">Change amount</button>
+  </div>
+</div>
