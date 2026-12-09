@@ -21,3 +21,14 @@ export function formatDayLabel(key: DateKey): string {
 export function formatKyivTime(iso: string): string {
   return timeFormat.format(new Date(iso));
 }
+
+const kyivDateFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: KYIV_TZ,
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+export function formatKyivDate(iso: string): string {
+  return kyivDateFormat.format(new Date(iso));
+}

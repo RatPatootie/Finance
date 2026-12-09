@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import Dexie, { liveQuery } from 'dexie';
 import { from } from 'rxjs';
+import { formatKyivDate } from '../../../core/date/format';
 import { CategoryRepository } from '../../../core/db/category.repository';
 import { FINANCE_DB } from '../../../core/db/finance-db';
 import { formatBytes } from '../../../core/storage/format-bytes';
 import { StorageStatus } from '../../../core/storage/storage-status';
 import { SettingsHeader } from '../settings-header';
+import { DataBackup } from './data-backup';
 
 @Component({
   selector: 'app-data-settings-page',
@@ -28,8 +30,35 @@ export class DataSettingsPage {
   );
   protected readonly categoryCount = computed(() => this.categories().length);
 
+  private readonly backup = inject(DataBackup);
+  protected readonly busy = signal(false);
+  protected readonly lastBackup = computed(() => {
+    const at = this.backup.lastBackupAt();
+    return at ? formatKyivDate(at) : 'Never';
+  });
+
   constructor() {
     void this.status.persisted();
     void this.status.estimate().then((bytes) => this.used.set(formatBytes(bytes)));
+  }
+
+  protected backUp(): Promise<void> {
+    return this.run(() => this.backup.backUp());
+  }
+
+  protected async picked(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) await this.run(() => this.backup.restoreFrom(file));
+  }
+
+  private async run(task: () => Promise<void>): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      await task();
+    } finally {
+      this.busy.set(false);
+    }
   }
 }

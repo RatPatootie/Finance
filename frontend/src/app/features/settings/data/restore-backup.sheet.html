@@ -1,0 +1,21 @@
+<div class="sheet" data-testid="restore-sheet">
+  <h2>Restore from backup</h2>
+  <dl class="counts">
+    <div><dt>New</dt><dd data-testid="restore-new">{{ plan.added }}</dd></div>
+    <div><dt>Updated</dt><dd data-testid="restore-updated">{{ plan.updated }}</dd></div>
+    <div><dt>Skipped</dt><dd data-testid="restore-skipped">{{ plan.skipped }}</dd></div>
+  </dl>
+  <p class="hint">
+    @if (changes === 0) {
+      Everything in this file is already on this phone.
+    } @else {
+      Records from the file are added or updated. Newer data on this phone is kept, and nothing is deleted.
+    }
+  </p>
+  <div class="actions">
+    <button type="button" class="btn text" data-testid="restore-cancel" (click)="close(false)">Cancel</button>
+    <button type="button" class="btn filled" data-testid="restore-confirm" [disabled]="changes === 0" (click)="close(true)">
+      Restore
+    </button>
+  </div>
+</div>

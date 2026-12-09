@@ -6,7 +6,7 @@ The user's data exists only on one phone. Losing the phone, clearing Safari data
 
 ## What Changes
 
-- **Data page → "Back up now"** creates a JSON file with all expenses, categories and budget settings, including deleted records so deletions survive a restore. It opens the iOS share sheet (save to Files, iCloud, AirDrop…), or downloads the file where sharing files is unsupported.
+- **Data page → "Back up now"** creates a JSON file with all expenses, categories, salaries and budget settings, including deleted records so deletions survive a restore. It opens the iOS share sheet (save to Files, iCloud, AirDrop…), or downloads the file where sharing files is unsupported.
 - **"Last backup"** shows when this device last made a backup, or "Never".
 - **Data page → "Restore from backup"** opens a file picker, checks the file, and shows a summary before anything changes: how many records are new, how many are newer than the ones on the phone, and how many are older and will be skipped. Restore runs only after the user confirms.
 - Restore **merges**: a record from the file is written only if the phone does not have it, or if the file's copy was updated later. It never deletes records that exist only on the phone. If any part fails, nothing is written.
