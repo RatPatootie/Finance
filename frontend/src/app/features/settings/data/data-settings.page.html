@@ -53,6 +53,20 @@
       </button>
       <input #file type="file" accept="application/json,.json" hidden data-testid="restore-input" (change)="picked(file)" />
     </li>
+    <li>
+      <button
+        type="button"
+        class="row"
+        data-testid="row-export"
+        [disabled]="busy() || !expenseCount()"
+        (click)="exportExcel()"
+      >
+        <span class="name">Export to Excel</span>
+        @if (expenseCount() === 0) {
+          <span class="value">No expenses yet</span>
+        }
+      </button>
+    </li>
   </ul>
   @if (isProtected() === false) {
     <p class="note" data-testid="storage-hint">

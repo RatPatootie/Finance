@@ -8,7 +8,8 @@ import { SettingsRepository } from '../db/settings.repository';
 import { provideTestDb } from '../db/testing';
 import { AppLock, LOCK_STORAGE_KEY } from '../security/app-lock';
 import { Backup } from './backup';
-import { BACKUP_ENV, BackupEnv, BackupService } from './backup.service';
+import { SHARE_ENV, ShareEnv } from '../files/share-file';
+import { BackupService } from './backup.service';
 
 describe('BackupService', () => {
   let now: Date;
@@ -25,7 +26,7 @@ describe('BackupService', () => {
       providers: [
         ...test.providers,
         { provide: CLOCK, useValue: () => now },
-        { provide: BACKUP_ENV, useValue: env as BackupEnv },
+        { provide: SHARE_ENV, useValue: env as ShareEnv },
       ],
     });
     return TestBed.inject(BackupService);
