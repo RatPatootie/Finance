@@ -40,6 +40,11 @@ export const routes: Routes = [
         title: 'Security',
         loadComponent: () => import('./features/settings/security/security-settings.page').then((m) => m.SecuritySettingsPage),
       },
+      {
+        path: 'data',
+        title: 'Data',
+        loadComponent: () => import('./features/settings/data/data-settings.page').then((m) => m.DataSettingsPage),
+      },
     ],
   },
   {

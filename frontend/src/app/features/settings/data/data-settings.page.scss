@@ -1,0 +1,10 @@
+.row.static {
+  box-sizing: border-box;
+  cursor: default;
+}
+.row.static:active {
+  background: transparent;
+}
+.value.risk {
+  color: var(--mat-sys-error);
+}
