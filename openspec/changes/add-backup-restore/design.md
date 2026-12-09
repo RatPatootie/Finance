@@ -18,11 +18,12 @@
 
 ```json
 { "format": "finance-backup", "version": 1, "createdAt": "…ISO…", "appVersion": "…",
-  "data": { "expenses": [...], "categories": [...], "settings": [...] } }
+  "data": { "expenses": [...], "categories": [...], "settings": [...], "salaries": [...] } }
 ```
 
 - Records are written exactly as stored: all fields, unknown future fields included, so the round trip is lossless.
 - Money stays as integer kopecks.
+- `salaries` (added by `confirm-salary`) is included, since the balance depends on it. A file without it reads as having no salaries.
 
 ### 2. Pure core (`core/backup/backup.ts`)
 
@@ -33,7 +34,7 @@
 
 ### 3. Applying the merge
 
-Use one `db.transaction('rw', expenses, categories, settings, …)` with `bulkPut(writes)`. Dexie aborts the transaction on any error, so it is all or nothing.
+Use one `db.transaction('rw', expenses, categories, settings, salaries)` with `bulkPut(writes)`; the merge is planned again inside it, so data changed after the summary is still compared. Dexie aborts the transaction on any error, so it is all or nothing.
 - Records are put as they are, keeping their `updatedAt`, so a later sync sees the right winner.
 - Restored categories that are deleted locally but newer in the file come back. That is last-write-wins, the same rule sync will use.
 

@@ -7,7 +7,7 @@ Lets the user save all their data to a file they keep, and bring it back on the 
 ## ADDED Requirements
 
 ### Requirement: Making a backup
-The Data page SHALL have a "Back up now" control that creates a JSON backup file containing every expense, category and the budget settings, deleted records included, with a format version and the time it was made. It SHALL NOT contain the app-lock PIN or passkey data. The file SHALL be offered through the system share sheet, or downloaded if file sharing is not supported.
+The Data page SHALL have a "Back up now" control that creates a JSON backup file containing every expense, category and salary and the budget settings, deleted records included, with a format version and the time it was made. It SHALL NOT contain the app-lock PIN or passkey data. The file SHALL be offered through the system share sheet, or downloaded if file sharing is not supported.
 
 #### Scenario: Back up
 - **GIVEN** 120 expenses (2 deleted), 8 categories and budget settings

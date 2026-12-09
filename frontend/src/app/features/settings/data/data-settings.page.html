@@ -35,6 +35,25 @@
       </div>
     </li>
   </ul>
+  <ul class="list" aria-label="Backup">
+    <li>
+      <button type="button" class="row" data-testid="row-backup" [disabled]="busy()" (click)="backUp()">
+        <span class="name">Back up now</span>
+      </button>
+    </li>
+    <li>
+      <div class="row static" data-testid="row-last-backup">
+        <span class="name">Last backup</span>
+        <span class="value">{{ lastBackup() }}</span>
+      </div>
+    </li>
+    <li>
+      <button type="button" class="row" data-testid="row-restore" [disabled]="busy()" (click)="file.click()">
+        <span class="name">Restore from backup</span>
+      </button>
+      <input #file type="file" accept="application/json,.json" hidden data-testid="restore-input" (change)="picked(file)" />
+    </li>
+  </ul>
   @if (isProtected() === false) {
     <p class="note" data-testid="storage-hint">
       Your data is stored only on this phone, and the browser may clear it if the app goes unused for a while. Add the app

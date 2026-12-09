@@ -1,0 +1,23 @@
+{
+  "format": "finance-backup",
+  "version": 1,
+  "createdAt": "2026-12-09T18:00:00.000Z",
+  "appVersion": "web",
+  "data": {
+    "expenses": [
+      { "id": "e1", "amountKopecks": 8500, "categoryId": "c1", "date": "2026-12-08", "createdAt": "2026-12-08T09:00:00.000Z", "updatedAt": "2026-12-08T09:00:00.000Z", "isDeleted": 0 },
+      { "id": "e2", "amountKopecks": 120000, "categoryId": "c2", "date": "2026-12-01", "createdAt": "2026-12-01T10:00:00.000Z", "updatedAt": "2026-12-02T10:00:00.000Z", "isDeleted": 1 },
+      { "id": "e3", "amountKopecks": 50000, "categoryId": "c2", "date": "2026-12-03", "createdAt": "2026-12-03T10:00:00.000Z", "updatedAt": "2026-12-03T10:00:00.000Z", "kind": "return", "isDeleted": 0 }
+    ],
+    "categories": [
+      { "id": "c1", "name": "Food", "sortOrder": 0, "icon": "🍔", "isHidden": 0, "updatedAt": "2026-11-01T00:00:00.000Z", "isDeleted": 0 },
+      { "id": "c2", "name": "Vacation", "sortOrder": 1, "type": "frozen", "isHidden": 0, "updatedAt": "2026-11-02T00:00:00.000Z", "isDeleted": 0 }
+    ],
+    "settings": [
+      { "id": "budget", "balanceKopecks": 1200000, "balanceSetAt": "2026-11-20T08:00:00.000Z", "balanceDate": "2026-11-20", "monthlyIncomeKopecks": 3000000, "payday": 25, "showFrozen": true, "dailySharePercent": 40, "confirmedSalaryFrom": "2026-12-10", "updatedAt": "2026-11-20T08:00:00.000Z" }
+    ],
+    "salaries": [
+      { "id": "s1", "amountKopecks": 3000000, "date": "2026-11-25", "forPayday": "2026-11-25", "createdAt": "2026-11-25T08:00:00.000Z", "updatedAt": "2026-11-25T08:00:00.000Z", "isDeleted": 0 }
+    ]
+  }
+}
