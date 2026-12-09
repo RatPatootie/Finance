@@ -20,31 +20,44 @@
 
   <div class="field">
     <span class="field-label" id="icon-label">Icon</span>
-    <div class="icons" role="radiogroup" aria-labelledby="icon-label" data-testid="icon-picker">
-      <button
-        type="button"
-        role="radio"
-        class="icon-choice none"
-        data-testid="icon-none"
-        [attr.aria-checked]="icon() === undefined"
-        (click)="icon.set(undefined)"
-      >
-        No icon
-      </button>
-      @for (i of icons; track i) {
+    @if (editSuggestion(); as suggested) {
+      <div class="suggestion" data-testid="icon-suggestion">
+        <span>Suggested: <span class="suggested-icon">{{ suggested }}</span></span>
+        <button type="button" class="btn text" data-testid="use-suggestion" [attr.aria-label]="'Use suggested icon ' + suggested" (click)="pick(suggested)">
+          Use
+        </button>
+      </div>
+    }
+    @if (showAll()) {
+      <app-emoji-picker (picked)="pick($event)" (closed)="showAll.set(false)" />
+    } @else {
+      <div class="icons" role="radiogroup" aria-labelledby="icon-label" data-testid="icon-picker">
         <button
           type="button"
           role="radio"
-          class="icon-choice"
-          data-testid="icon-choice"
-          [attr.aria-label]="i"
-          [attr.aria-checked]="icon() === i"
-          (click)="icon.set(i)"
+          class="icon-choice none"
+          data-testid="icon-none"
+          [attr.aria-checked]="icon() === undefined"
+          (click)="pick(undefined)"
         >
-          {{ i }}
+          No icon
         </button>
-      }
-    </div>
+        @for (i of icons(); track i) {
+          <button
+            type="button"
+            role="radio"
+            class="icon-choice"
+            data-testid="icon-choice"
+            [attr.aria-label]="i"
+            [attr.aria-checked]="icon() === i"
+            (click)="pick(i)"
+          >
+            {{ i }}
+          </button>
+        }
+      </div>
+      <button type="button" class="all-emoji" data-testid="all-emoji" (click)="showAll.set(true)">All emoji</button>
+    }
   </div>
 
   @if (category) {

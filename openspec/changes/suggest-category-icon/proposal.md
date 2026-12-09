@@ -46,6 +46,6 @@ None.
 - Code:
   - `core/db/category-icons.ts` (icon validation, `suggestIcon`);
   - a keyword table and the index build script;
-  - the category sheet with its new "All emoji" picker sheet;
+  - the category sheet with its new "All emoji" picker;
   - `ngsw-config.json`.
 - Depends on `rework-category-picker-and-settings`, which adds icons and the picker. Apply this change after that one.
