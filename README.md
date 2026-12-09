@@ -96,6 +96,20 @@ cd backend
 dotnet run         # http://localhost:5286
 ```
 
+## CI
+
+`.github/workflows/ci.yml` runs on every pull request to `master` and every push to `master`. A `changes` job looks at the changed paths, so a run only does the work it needs:
+
+| Job | Runs when | What it does |
+|---|---|---|
+| `frontend` | `frontend/**` changes | `npm ci`, `npm run test:ci` (all tests once, headless), `npm run build` |
+| `openspec` | `openspec/**` changes | `openspec validate --all --strict` |
+| `backend` | `backend/**` changes | `dotnet test` once a `*Tests.csproj` exists, `dotnet build` until then |
+
+A change to the workflow itself runs all three. A job that doesn't run is reported as skipped, which GitHub treats as passing.
+
+To make a red check block merging: on GitHub open **Settings → Branches**, add a branch protection rule (or a ruleset under **Settings → Rules → Rulesets**) for `master`, turn on **Require status checks to pass before merging**, and add `frontend` and `openspec` (they appear in the list after the workflow has run once).
+
 ## Hosting (target: $0/month on Azure)
 
 | Part | Service |
