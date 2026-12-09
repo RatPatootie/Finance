@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { liveQuery } from 'dexie';
 import { from } from 'rxjs';
 import { CLOCK } from '../date/clock';
-import { kyivDateKey } from '../date/kyiv-date';
+import { addDays, kyivDateKey } from '../date/kyiv-date';
 import { FINANCE_DB } from './finance-db';
 import { BudgetSettings, DEFAULT_SETTINGS, nextTimestamp } from './models';
 
@@ -45,14 +45,23 @@ export class SettingsRepository {
     return this.patch({ dailySharePercent: percent });
   }
 
+  setSalaryRemindDaily(on: boolean): Promise<void> {
+    return this.patch({ salaryRemindDaily: on });
+  }
+
   private async patch(changes: Partial<BudgetSettings>): Promise<void> {
     await this.db.transaction('rw', this.db.settings, async () => {
-      const current = (await this.db.settings.get('budget')) ?? DEFAULT_SETTINGS;
+      const now = this.clock();
+      // A row saved for the first time confirms salaries from tomorrow, like an upgraded one.
+      const current = (await this.db.settings.get('budget')) ?? {
+        ...DEFAULT_SETTINGS,
+        confirmedSalaryFrom: addDays(kyivDateKey(now), 1),
+      };
       await this.db.settings.put({
         ...current,
         ...changes,
         id: 'budget',
-        updatedAt: nextTimestamp(this.clock(), current.updatedAt),
+        updatedAt: nextTimestamp(now, current.updatedAt),
       });
     });
   }

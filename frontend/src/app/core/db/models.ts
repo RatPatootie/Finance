@@ -59,7 +59,25 @@ export interface BudgetSettings {
   dailySharePercent?: number;
   // No longer read: the carry-over now restarts on payday. Kept so stored rows stay unchanged.
   budgetResetDay?: number;
+  // Missing means remind every day; read through remindsDaily().
+  salaryRemindDaily?: boolean;
+  // First day whose payday needs a confirmed salary; missing means income is added automatically on every payday.
+  confirmedSalaryFrom?: DateKey;
   updatedAt: string;
+}
+
+export function remindsDaily(s: Pick<BudgetSettings, 'salaryRemindDaily'>): boolean {
+  return s.salaryRemindDaily !== false;
+}
+
+export interface Salary {
+  id: string;
+  amountKopecks: number;
+  date: DateKey;
+  forPayday: DateKey;
+  createdAt: string;
+  updatedAt: string;
+  isDeleted: Flag;
 }
 
 export const DEFAULT_SETTINGS: BudgetSettings = {

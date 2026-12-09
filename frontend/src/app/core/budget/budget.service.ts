@@ -5,6 +5,7 @@ import { TodayService } from '../date/today.service';
 import { CategoryRepository } from '../db/category.repository';
 import { ExpenseRepository } from '../db/expense.repository';
 import { categoryType, countsInBudget, Expense } from '../db/models';
+import { SalaryRepository } from '../db/salary.repository';
 import { SettingsRepository } from '../db/settings.repository';
 import { DateKey } from '../date/kyiv-date';
 import {
@@ -16,8 +17,8 @@ import {
   frozenTotals,
   PaySummary,
   paySummary,
-  periodStart,
 } from './budget';
+import { PaySchedule, payCalendar, pendingPayday, salaryAction, SalaryAction, scheduleOf } from './salary';
 
 @Injectable({ providedIn: 'root' })
 export class BudgetService {
@@ -25,6 +26,23 @@ export class BudgetService {
   private readonly expenses = inject(ExpenseRepository);
   private readonly categories = inject(CategoryRepository);
   private readonly today = inject(TodayService).today;
+  private readonly salaries = inject(SalaryRepository).salaries;
+
+  readonly schedule: Signal<PaySchedule | undefined> = computed(() => {
+    const settings = this.settingsRepo.settings();
+    const salaries = this.salaries();
+    return settings && salaries ? scheduleOf(settings, salaries) : undefined;
+  });
+
+  readonly pendingPayday: Signal<DateKey | null> = computed(() => {
+    const schedule = this.schedule();
+    return schedule ? pendingPayday(this.today(), schedule) : null;
+  });
+
+  readonly salaryAction: Signal<SalaryAction | null> = computed(() => {
+    const schedule = this.schedule();
+    return schedule ? salaryAction(this.today(), schedule) : null;
+  });
 
   private readonly frozenKey = computed(() =>
     this.categories
@@ -60,8 +78,7 @@ export class BudgetService {
     ),
   );
 
-  private readonly resetDay = computed(() => this.settingsRepo.settings()?.payday ?? 1);
-  private readonly periodFrom = computed(() => periodStart(this.today(), this.resetDay()));
+  private readonly periodFrom = computed(() => this.periodStartOf(this.today()));
 
   private readonly periodRecords: Signal<Expense[] | undefined> = toSignal(
     toObservable(computed(() => `${this.periodFrom()}|${this.today()}`)).pipe(
@@ -80,7 +97,8 @@ export class BudgetService {
     const expenses = this.sinceAnchor();
     const frozen = this.frozen();
     const periodRecords = this.periodRecords();
-    if (!expenses || !frozen || !periodRecords) return undefined;
+    const salaries = this.salaries();
+    if (!expenses || !frozen || !periodRecords || !salaries) return undefined;
     return computeBudget(
       settings,
       expenses,
@@ -88,6 +106,7 @@ export class BudgetService {
       { ids: this.frozenIds(), total: frozen.total },
       periodRecords,
       this.excludedIds(),
+      salaries,
     );
   });
 
@@ -97,17 +116,19 @@ export class BudgetService {
     const settings = this.settingsRepo.settings();
     const frozen = this.frozen();
     const records = this.periodRecords();
-    if (!settings || !frozen || !records) return undefined;
-    return { ...paySummary(settings, records, this.today(), this.ignoredIds()), frozen: frozen.total };
+    const salaries = this.salaries();
+    if (!settings || !frozen || !records || !salaries) return undefined;
+    return { ...paySummary(settings, records, this.today(), this.ignoredIds(), salaries), frozen: frozen.total };
   });
 
   // The records must reach back to the start of the period containing `from`, or the carry comes out wrong.
   figures(records: readonly Expense[], from: DateKey, to: DateKey): Map<DateKey, DayFigures> | null {
     const settings = this.settingsRepo.settings();
-    return settings ? budgetWalk(settings, records, from, to, this.ignoredIds()) : null;
+    return settings ? budgetWalk(settings, records, from, to, this.ignoredIds(), this.salaries() ?? []) : null;
   }
 
   periodStartOf(day: DateKey): DateKey {
-    return periodStart(day, this.resetDay());
+    const schedule = this.schedule() ?? { payday: this.settingsRepo.settings()?.payday ?? 1, salaries: [] };
+    return payCalendar(schedule, day).startOf(day);
   }
 }

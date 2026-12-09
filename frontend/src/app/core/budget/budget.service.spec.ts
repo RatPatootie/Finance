@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { CLOCK } from '../date/clock';
 import { CategoryRepository } from '../db/category.repository';
 import { ExpenseRepository } from '../db/expense.repository';
+import { SalaryRepository } from '../db/salary.repository';
 import { SettingsRepository } from '../db/settings.repository';
 import { provideTestDb, until } from '../db/testing';
 import { TodayService } from '../date/today.service';
@@ -79,19 +80,42 @@ describe('BudgetService', () => {
     await waitBudget((b) => b.limit === 10_000);
   });
 
-  it('switches day at Kyiv midnight and adds income on payday', async () => {
-    const { settings, waitBudget } = await setup();
+  it('switches day at Kyiv midnight; payday waits for the salary, which then raises the balance', async () => {
+    const { settings, service, waitBudget } = await setup();
     await settings.setMonthlyIncome(3_000_000);
     await settings.setDailyShare(40);
-    await settings.setPayday(24);
     await settings.setPayday(25);
     await settings.setBalance(1_000_000);
     await waitBudget((b) => b.balance === 1_000_000);
 
     now = new Date('2026-11-24T22:00:01Z'); // 00:00:01 on 25 Nov in Kyiv
     TestBed.inject(TodayService).refresh();
+    await until(
+      () => {
+        TestBed.tick();
+        return service.pendingPayday();
+      },
+      (p) => p === '2026-11-25',
+    );
+    expect((await waitBudget(() => true)).balance).toBe(1_000_000);
+
+    await TestBed.inject(SalaryRepository).add({ amountKopecks: 3_000_000, date: '2026-11-25', forPayday: '2026-11-25' });
     const b = await waitBudget((x) => x.balance === 4_000_000);
     expect(b.limit).toBe(40_000);
+    expect(service.pendingPayday()).toBeNull();
+  });
+
+  it('keeps adding income by itself on paydays before confirming started', async () => {
+    const { settings, waitBudget } = await setup();
+    await settings.setMonthlyIncome(3_000_000);
+    await settings.setPayday(25);
+    await settings.setBalance(1_000_000);
+    const db = (TestBed.inject(SettingsRepository) as unknown as { db: import('../db/finance-db').FinanceDb }).db;
+    await db.settings.update('budget', { confirmedSalaryFrom: '2026-12-01' });
+
+    now = new Date('2026-11-24T22:00:01Z');
+    TestBed.inject(TodayService).refresh();
+    await waitBudget((x) => x.balance === 4_000_000);
   });
 
   it('a freeze, a return and deleting a freeze update the frozen total; the limit stays', async () => {

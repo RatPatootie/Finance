@@ -3,6 +3,7 @@ import { PaydaySheet } from '../payday.sheet';
 import { PercentSheet } from '../percent.sheet';
 import { settingsHarness } from '../settings.testing';
 import { BudgetSettingsPage } from './budget-settings.page';
+import { SalaryActionsSheet } from '../../salary/salary-actions.sheet';
 
 describe('BudgetSettingsPage', () => {
   const h = settingsHarness();
@@ -79,5 +80,58 @@ describe('BudgetSettingsPage', () => {
     tap('row-share');
     await new Promise((r) => setTimeout(r, 30));
     expect((await h.db.settings.get('budget'))!.dailySharePercent).toBe(25);
+  });
+
+  describe('salary', () => {
+    const prepare = async () => {
+      await h.settings().setMonthlyIncome(3_000_000);
+      await h.settings().setPayday(25);
+    };
+
+    it('shows the salary rows once confirming has started', async () => {
+      const { text, settle } = await setup(prepare);
+      await settle(() => text('row-salary-early') === 'Payday 25 Nov');
+      expect(text('row-salary-last')).toBe('None yet');
+      expect(text('row-salary-reminder')).toBe('Every day');
+    });
+
+    it('explains that the carry-over restarts on the day the salary is added', async () => {
+      const { tap } = await setup(prepare);
+      tap('row-payday');
+      expect(h.open.mock.calls[0][1].data.hint).toContain('When you add the salary, early or late');
+    });
+
+    it('switches the reminder between Every day and Once', async () => {
+      const { text, settle, tap } = await setup(prepare);
+      await settle(() => text('row-salary-reminder') === 'Every day');
+      tap('row-salary-reminder');
+      await h.waitStored((s) => s.salaryRemindDaily === false);
+      await settle(() => text('row-salary-reminder') === 'Once');
+    });
+
+    it('adds a salary early with the income pre-filled, then shows it as added', async () => {
+      const { text, settle, tap } = await setup(prepare);
+      await settle(() => text('row-salary-early') === 'Payday 25 Nov');
+      h.answer(3_000_000);
+      tap('row-salary-early');
+      await settle(() => text('row-salary-early') === 'Added on 24 Nov');
+      expect(h.open.mock.calls[0][1].data).toMatchObject({ title: 'Salary', kopecks: 3_000_000 });
+      expect(await h.db.salaries.toArray()).toMatchObject([{ date: '2026-11-24', forPayday: '2026-11-25', amountKopecks: 3_000_000 }]);
+      await settle(() => text('row-salary-last') === '30 000,00 ₴ · 24 Nov');
+    });
+
+    it('removes the last salary, and the early row offers to add it again', async () => {
+      const { text, settle, tap } = await setup(prepare);
+      await settle(() => text('row-salary-early') === 'Payday 25 Nov');
+      h.answer(3_000_000);
+      tap('row-salary-early');
+      await settle(() => text('row-salary-last') !== 'None yet');
+      h.answer('remove');
+      tap('row-salary-last');
+      await settle(() => text('row-salary-last') === 'None yet');
+      expect(h.open.mock.calls.at(-1)![0]).toBe(SalaryActionsSheet);
+      expect((await h.db.salaries.toArray())[0].isDeleted).toBe(1);
+      await settle(() => text('row-salary-early') === 'Payday 25 Nov');
+    });
   });
 });

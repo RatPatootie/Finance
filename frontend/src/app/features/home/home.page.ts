@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { Router } from '@angular/router';
@@ -13,6 +13,7 @@ import { formatUah } from '../../core/money/money';
 import { Toast } from '../../core/ui/toast';
 import type { EditExpenseSheet, EditResult } from '../expense-entry/edit-expense.sheet';
 import { TodayList } from '../expense-entry/today-list';
+import { SalaryFlow } from '../salary/salary-flow';
 import { ChosenDay } from './chosen-day';
 import type { MonthSheet, MonthSheetData } from './month-sheet/month-sheet';
 import { BudgetCard } from './budget-card/budget-card';
@@ -68,6 +69,16 @@ export class HomePage {
   });
 
   protected readonly weekReveal = signal(0);
+
+  private readonly salaryFlow = inject(SalaryFlow);
+
+  constructor() {
+    effect(() => {
+      this.budgetService.pendingPayday();
+      this.today();
+      untracked(() => void this.salaryFlow.promptIfDue());
+    });
+  }
 
   protected pickDay(day: DateKey): void {
     this.picked.set(day === this.today() ? null : day);

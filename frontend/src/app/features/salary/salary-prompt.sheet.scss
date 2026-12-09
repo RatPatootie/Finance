@@ -1,0 +1,43 @@
+.sheet {
+  padding: 8px 0 calc(16px + env(safe-area-inset-bottom));
+}
+h2 {
+  margin: 0 0 8px;
+  font: var(--mat-sys-title-large);
+}
+.hint {
+  margin: 0 0 20px;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.btn {
+  min-width: 96px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  border: 0;
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.text {
+  background: transparent;
+  color: var(--mat-sys-primary);
+}
+.filled {
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+.filled:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.danger {
+  color: var(--mat-sys-error);
+  margin-right: auto;
+}

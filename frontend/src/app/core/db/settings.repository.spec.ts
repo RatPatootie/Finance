@@ -127,4 +127,18 @@ describe('SettingsRepository', () => {
     expect(await reopened.settings.get('budget')).toMatchObject({ balanceKopecks: 1_000, payday: 10 });
     reopened.close();
   });
+  it('confirms salaries from tomorrow when the settings row is saved for the first time', async () => {
+    const repo = setup();
+    await repo.setBalance(1_000_000);
+    expect((await repo.get()).confirmedSalaryFrom).toBe('2026-11-25');
+    now = new Date('2026-12-20T07:00:00Z');
+    await repo.setMonthlyIncome(3_000_000);
+    expect((await repo.get()).confirmedSalaryFrom).toBe('2026-11-25');
+  });
+
+  it('stores the salary reminder choice', async () => {
+    const repo = setup();
+    await repo.setSalaryRemindDaily(false);
+    expect((await repo.get()).salaryRemindDaily).toBe(false);
+  });
 });
