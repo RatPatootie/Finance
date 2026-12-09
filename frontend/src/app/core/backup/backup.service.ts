@@ -1,37 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { CLOCK } from '../date/clock';
 import { kyivDateKey } from '../date/kyiv-date';
 import { FINANCE_DB } from '../db/finance-db';
+import { FileSharer, ShareResult } from '../files/share-file';
 import { Backup, BackupData, BackupError, buildBackup, MergePlan, parseBackup, planMerge, Result } from './backup';
 
-export interface BackupEnv {
-  canShare(data: ShareData): boolean;
-  share(data: ShareData): Promise<void>;
-  download(file: File): void;
-}
-
-export const BACKUP_ENV = new InjectionToken<BackupEnv>('BACKUP_ENV', {
-  providedIn: 'root',
-  factory: () => {
-    const doc = inject(DOCUMENT);
-    const nav = doc.defaultView?.navigator;
-    return {
-      canShare: (data) => !!nav?.canShare?.(data),
-      share: (data) => nav!.share(data),
-      download: (file) => {
-        const url = URL.createObjectURL(file);
-        const a = doc.createElement('a');
-        a.href = url;
-        a.download = file.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      },
-    };
-  },
-});
-
-export type ExportResult = 'shared' | 'downloaded' | 'cancelled';
+export type ExportResult = ShareResult;
 
 export interface RestoreCheck {
   backup: Backup;
@@ -44,7 +19,7 @@ const LAST_BACKUP_KEY = 'finance.lastBackupAt';
 export class BackupService {
   private readonly db = inject(FINANCE_DB);
   private readonly clock = inject(CLOCK);
-  private readonly env = inject(BACKUP_ENV);
+  private readonly sharer = inject(FileSharer);
   private readonly storage = inject(DOCUMENT).defaultView?.localStorage;
   private readonly _lastBackupAt = signal<string | null>(this.storage?.getItem(LAST_BACKUP_KEY) ?? null);
 
@@ -54,19 +29,8 @@ export class BackupService {
     const now = this.clock();
     const backup = buildBackup(await this.readAll(), now);
     const file = new File([JSON.stringify(backup)], `finance-backup-${kyivDateKey(now)}.json`, { type: 'application/json' });
-    let result: ExportResult;
-    if (this.env.canShare({ files: [file] })) {
-      try {
-        await this.env.share({ files: [file] });
-        result = 'shared';
-      } catch (err) {
-        if ((err as { name?: string })?.name === 'AbortError') return 'cancelled';
-        throw err;
-      }
-    } else {
-      this.env.download(file);
-      result = 'downloaded';
-    }
+    const result = await this.sharer.shareOrDownload(file);
+    if (result === 'cancelled') return result;
     const at = now.toISOString();
     this.storage?.setItem(LAST_BACKUP_KEY, at);
     this._lastBackupAt.set(at);

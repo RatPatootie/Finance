@@ -1,0 +1,10 @@
+<div class="sheet">
+  <h2>Export to Excel</h2>
+  <ul class="periods">
+    @for (p of periods; track p.id) {
+      <li>
+        <button type="button" class="period" [attr.data-testid]="'period-' + p.id" (click)="pick(p)">{{ p.label }}</button>
+      </li>
+    }
+  </ul>
+</div>

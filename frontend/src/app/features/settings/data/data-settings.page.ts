@@ -9,6 +9,7 @@ import { formatBytes } from '../../../core/storage/format-bytes';
 import { StorageStatus } from '../../../core/storage/storage-status';
 import { SettingsHeader } from '../settings-header';
 import { DataBackup } from './data-backup';
+import { DataExport } from './data-export';
 
 @Component({
   selector: 'app-data-settings-page',
@@ -31,6 +32,7 @@ export class DataSettingsPage {
   protected readonly categoryCount = computed(() => this.categories().length);
 
   private readonly backup = inject(DataBackup);
+  private readonly excel = inject(DataExport);
   protected readonly busy = signal(false);
   protected readonly lastBackup = computed(() => {
     const at = this.backup.lastBackupAt();
@@ -44,6 +46,10 @@ export class DataSettingsPage {
 
   protected backUp(): Promise<void> {
     return this.run(() => this.backup.backUp());
+  }
+
+  protected exportExcel(): Promise<void> {
+    return this.run(() => this.excel.exportExcel());
   }
 
   protected async picked(input: HTMLInputElement): Promise<void> {
