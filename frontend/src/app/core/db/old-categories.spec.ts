@@ -55,3 +55,32 @@ describe('categories saved before icons existed', () => {
     db.close();
   });
 });
+
+describe('category icons saved by the version with 48 icons', () => {
+  const saved = [
+    { id: 'k1', name: 'Coffee', sortOrder: 0, icon: '☕', isHidden: 0, isDeleted: 0, updatedAt: '2026-11-01T00:00:00.000Z' },
+    { id: 'k2', name: 'Taxi', sortOrder: 1, icon: '🚕', type: 'normal', isHidden: 0, isDeleted: 0, updatedAt: '2026-11-02T00:00:00.000Z' },
+    { id: 'k3', name: 'rent', sortOrder: 2, inDailyBudget: false, isHidden: 0, isDeleted: 0, updatedAt: '2026-11-03T00:00:00.000Z' },
+    { id: 'k4', name: 'Broken', sortOrder: 3, icon: 'abc', isHidden: 0, isDeleted: 0, updatedAt: '2026-11-04T00:00:00.000Z' },
+  ];
+
+  it('keeps every row as stored and shows the icon or the first letter', async () => {
+    const name = `old-48-${Date.now()}-${Math.random()}`;
+    const old = new Dexie(name);
+    old.version(1).stores({ expenses: 'id, date, updatedAt, [isDeleted+date]', categories: 'id, sortOrder, updatedAt' });
+    old.version(2).stores({ settings: 'id' });
+    await old.table('categories').bulkAdd(saved);
+    old.close();
+    const db = new FinanceDb(name);
+    TestBed.configureTestingModule({ providers: [{ provide: FINANCE_DB, useValue: db }] });
+    const repo = TestBed.inject(CategoryRepository);
+    await repo.seedDefaultsIfEmpty();
+    const listed = await until(
+      () => repo.forEntry(),
+      (l) => l.length === 4,
+    );
+    expect(listed.map(categoryBadge)).toEqual(['☕', '🚕', 'R', 'B']);
+    expect(await db.categories.orderBy('sortOrder').toArray()).toEqual(saved);
+    db.close();
+  });
+});

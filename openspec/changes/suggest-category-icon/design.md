@@ -31,7 +31,7 @@
 - *Alternative: check against the loaded emoji dataset.* Rejected: it needs async data in the render path of the tiles.
 
 ### 2. Full picker: `emoji-picker-element`
-- It is a web component used in a new `EmojiPickerSheet`, opened from "All emoji". The sheet registers `CUSTOM_ELEMENTS_SCHEMA` and imports the library dynamically, so it is in a lazy chunk.
+- It is a web component wrapped in an `EmojiPicker` component that replaces the quick grid inside the category sheet when "All emoji" is tapped, with a "Back" button. It is not a second bottom sheet, because opening one closes the category sheet. The component registers `CUSTOM_ELEMENTS_SCHEMA` and imports the library dynamically, so it is in a lazy chunk.
 - `dataSource` is `/emoji/picker-uk.json`, copied at build time from `emoji-picker-element-data/uk/cldr/data.json`. It is never the jsDelivr default, so nothing depends on a CDN.
 - The library hides emoji the device cannot render by itself.
 - The library writes to its own IndexedDB database. That database is separate from the app's Dexie database, which it never touches.
@@ -49,8 +49,8 @@
 - Normalise: `toLocaleLowerCase('uk')`, `ё→е`, remove `'`, `’` and `ʼ`, and split on `[^\p{L}\p{N}]+`.
 - Go through the name's words in order, and for each word through the sources in order. The first source with a hit wins.
   1. **Own categories:** another non-deleted category with a valid icon, where one of its words and this word share a prefix of 4 or more letters, or match exactly if shorter. If several match, the most recently updated wins.
-  2. **Built-in list** (`category-icon-keywords.ts`, `Record<emoji, stems[]>`, shipped in the main bundle): spending words and brands, plus overrides for ambiguous data words ("кіт" → 🐈, "спорт" → 💪, "ліки" → 💊, "одяг" → 👕, "продукт" → 🛒). Stems have at least 3 letters, and short tokens ("gym", "tv", "атб") match only as whole words.
-  3. **Index:** a word scores 3 for an exact label word, 2 for a label prefix or an exact tag, and 1 for a tag prefix. Scores add up across uk, ru and en, so languages that agree win. Ties go to emoji outside the "smileys & people" group, then to the lowest emoji `order`. A word must have at least 3 letters to match by prefix.
+  2. **Built-in list** (`category-icon-keywords.ts`, `Record<emoji, stems[]>`, shipped with the category settings page, not the main bundle): spending words and brands, plus overrides for ambiguous data words ("кіт" → 🐈, "спорт" → 💪, "ліки" → 💊, "одяг" → 👕, "продукт" → 🛒). Stems have at least 3 letters, and short tokens ("gym", "tv", "атб") match only as whole words.
+  3. **Index:** a word scores 3 for an exact label word, 2 for a label prefix or an exact tag, and 1 for a tag prefix. Each language counts once, with its best score for the emoji, and the languages add up, so languages that agree win and an emoji that repeats a word in many tags does not. Ties go to emoji outside the "smileys & people" group, then to the lowest emoji `order`. A word must have at least 3 letters to match by prefix.
   4. **Typos:** only for name words of 5 or more letters. Damerau-Levenshtein distance ≤ 1 against the words of sources 2 and 3, scored like source 3. Candidates are pre-filtered by first letter and length ±1 to stay fast.
 - If no word hits in any source, there is no suggestion.
 - *Alternative: score the whole name and pick the best overall.* Rejected: "first word wins" is predictable and testable.
@@ -69,7 +69,7 @@
 
 - [The keyword data gives a silly match, e.g. "одяг" → 👣] → the built-in overrides cover the common cases, a table test pins down 40 or more real names, and the user can always change the icon.
 - [iOS cannot draw a newer emoji that was saved on another device] → for now icons are only stored on this device. When backend sync arrives, the picker's support check helps, and `categoryBadge` could fall back to the letter. Recorded as an open question for the sync change.
-- [Bundle and download size] → the main bundle grows only by the built-in list (a few KB). The picker and the index are lazy and prefetched by the service worker in the background, about 200 KB gzip in total.
+- [Bundle and download size] → the main bundle grows only by the emoji check (under 2 KB); the built-in list (about 13 KB) is in the category settings chunk. The picker and the index are lazy and prefetched by the service worker in the background, about 200 KB gzip in total.
 - [A second IndexedDB database on the device] → it belongs to the library and holds only emoji data. Clearing it loses nothing of the user's.
 - [`\p{RGI_Emoji}` is not supported on an old engine] → fall back to `\p{Extended_Pictographic}` plus the one-grapheme check.
 

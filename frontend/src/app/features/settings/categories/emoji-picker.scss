@@ -1,0 +1,53 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.back {
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+}
+
+emoji-picker {
+  width: 100%;
+  height: min(360px, 50dvh);
+  --background: transparent;
+  --border-size: 0;
+  --border-color: var(--mat-sys-outline-variant);
+  --input-border-color: var(--mat-sys-outline);
+  --input-font-color: var(--mat-sys-on-surface);
+  --input-placeholder-color: var(--mat-sys-on-surface-variant);
+  --input-font-size: 16px;
+  --input-border-radius: 12px;
+  --indicator-color: var(--mat-sys-primary);
+  --button-hover-background: var(--mat-sys-surface-container-high);
+  --button-active-background: var(--mat-sys-secondary-container);
+  --category-font-color: var(--mat-sys-on-surface-variant);
+  --outline-color: var(--mat-sys-primary);
+}
+
+.status {
+  margin: 0;
+  padding: 24px 0;
+  text-align: center;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}

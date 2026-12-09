@@ -9,10 +9,19 @@ describe('category icons', () => {
     expect(categoryBadge({ name: 'їжа' })).toBe('Ї');
   });
 
-  it('an icon outside the palette is shown as the letter', () => {
+  it('a stored value that is not one emoji is shown as the letter', () => {
     expect(categoryBadge({ name: 'Rent', icon: 'nope' })).toBe('R');
-    expect(isCategoryIcon('nope')).toBe(false);
-    expect(isCategoryIcon(undefined)).toBe(false);
+    for (const bad of ['nope', 'abc', '', ' ', '☕☕', '☕ ', 'a☕', '1', '#', null, undefined, 5, {}]) {
+      expect(isCategoryIcon(bad)).toBe(false);
+    }
+  });
+
+  it('accepts any single emoji, including all of the old palette', () => {
+    for (const icon of CATEGORY_ICONS) expect(isCategoryIcon(icon)).toBe(true);
+    for (const icon of ['🍣', '🐈', '👩‍💻', '👨‍👩‍👧', '🇺🇦', '🇵🇱', '👍🏽', '#️⃣', '🏳️‍🌈', '❤️‍🔥']) {
+      expect(isCategoryIcon(icon)).toBe(true);
+    }
+    expect(categoryBadge({ name: 'Sushi', icon: '🍣' })).toBe('🍣');
   });
 
   it('every default category has an icon from the palette, and the palette has no repeats', () => {

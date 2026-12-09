@@ -1,0 +1,11 @@
+<div class="head">
+  <span class="title">All emoji</span>
+  <button type="button" class="back" data-testid="emoji-back" (click)="closed.emit()">Back</button>
+</div>
+@if (ready()) {
+  <emoji-picker locale="uk" data-source="/emoji/picker-uk.json" data-testid="emoji-picker" (emoji-click)="onClick($event)" />
+} @else if (failed()) {
+  <p class="status" role="alert">Couldn't load emoji. Check the connection and try again.</p>
+} @else {
+  <p class="status">Loading…</p>
+}
